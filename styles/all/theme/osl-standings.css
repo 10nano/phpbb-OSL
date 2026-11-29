@@ -751,3 +751,20 @@ textarea#message.osl-reply-instructions-placeholder::-webkit-input-placeholder {
 #osl-result-panel .osl-declaration-results:disabled {
     opacity: 0.65;
 }
+
+/* Immutable settings of saved leagues and disciplines. */
+#osl-league-panel input[readonly],
+#osl-league-panel input:disabled,
+#osl-league-panel button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+#osl-league-panel input[readonly] {
+    background-color: #ddd !important;
+    color: #333 !important;
+}
+#osl-league-panel .osl-lock-notice {
+    color: #a52a2a;
+    font-weight: bold;
+    margin: 6px 0;
+}
