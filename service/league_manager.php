@@ -116,22 +116,23 @@ class league_manager
     }
 
     /**
-     * Sort by real save time, but display the OSL clock value recorded at that save.
-     * Rows predating m9 fall back to the original phpBB creation/edit time for ordering.
+     * Order changes by real save time, independently of the displayed OSL clock.
+     * Historical rows fall back to phpBB timestamps without inventing an actor.
      */
     protected function result_update_sql(int $league_id, bool $per_competition): string
     {
-        return 'SELECT r.competition_id, r.post_id, r.result_id, u.username,
+        return 'SELECT r.competition_id, r.post_id, r.result_id, r.user_id, r.result_actor_id, r.result_change_kind,
+                u.username, actor.username AS actor_username,
                 CASE WHEN r.result_updated_at > 0 THEN r.result_updated_at WHEN p.post_edit_time > p.post_time THEN p.post_edit_time ELSE p.post_time END AS updated_at,
                 CASE WHEN r.result_saved_at > 0 THEN r.result_saved_at WHEN p.post_edit_time > p.post_time THEN p.post_edit_time ELSE p.post_time END AS saved_at
             FROM ' . $this->results_table . ' r
             JOIN ' . POSTS_TABLE . ' p ON p.post_id = r.post_id
             LEFT JOIN ' . USERS_TABLE . ' u ON u.user_id = r.user_id
+            LEFT JOIN ' . USERS_TABLE . ' actor ON actor.user_id = r.result_actor_id
             WHERE r.league_id = ' . $league_id . '
             ORDER BY ' . ($per_competition ? 'r.competition_id, ' : '') . 'saved_at DESC, r.result_saved_usec DESC, r.post_id DESC, r.result_id DESC';
     }
 
-    /** OSL timestamp of the most recently saved result in the league. */
     public function get_results_updated_at(int $league_id): ?\DateTimeImmutable
     {
         $res = $this->db->sql_query_limit($this->result_update_sql($league_id, false), 1);
@@ -143,7 +144,7 @@ class league_manager
             : null;
     }
 
-    /** OSL timestamp and author of the most recently saved result per competition. */
+    /** Most recent surviving result change, with actor and owner. */
     public function get_competition_results_updated_at(int $league_id): array
     {
         $res = $this->db->sql_query($this->result_update_sql($league_id, true));
@@ -158,11 +159,39 @@ class league_manager
                 $updated[$competition_id] = [
                     'date' => (new \DateTimeImmutable('@' . $timestamp))->setTimezone($timezone),
                     'username' => (string) ($row['username'] ?? ''),
+                    'user_id' => (int) $row['user_id'],
+                    'actor_id' => (int) $row['result_actor_id'],
+                    'actor_username' => (string) ($row['actor_username'] ?? ''),
+                    'kind' => (int) $row['result_change_kind'],
                 ];
             }
         }
         $this->db->sql_freeresult($res);
         return $updated;
+    }
+
+    /** Shared localized text for forum, PDF and CSV. */
+    public function format_competition_update(array $update, \phpbb\language\language $language): string
+    {
+        $unknown = $language->lang('OSL_UNKNOWN_RESULT_USER');
+        $owner = $update['username'] !== '' ? $update['username'] : $unknown;
+        $actor = $update['actor_username'] !== '' ? $update['actor_username'] : $unknown;
+        $date = $update['date']->format('d.m.Y');
+        $time = $update['date']->format('H:i');
+        $own = $update['actor_id'] === $update['user_id'];
+        if ($update['kind'] === 1)
+        {
+            return $own
+                ? $language->lang('OSL_COMPETITION_ADDED', $actor, $date, $time)
+                : $language->lang('OSL_COMPETITION_ADDED_OTHER', $actor, $owner, $date, $time);
+        }
+        if ($update['kind'] === 2)
+        {
+            return $own
+                ? $language->lang('OSL_COMPETITION_EDITED_OWN', $actor, $date, $time)
+                : $language->lang('OSL_COMPETITION_EDITED_OTHER', $actor, $owner, $date, $time);
+        }
+        return $language->lang('OSL_COMPETITION_UPDATED', $date, $time, $owner);
     }
 
     public function get_competitions(int $league_id): array
