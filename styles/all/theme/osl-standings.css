@@ -47,6 +47,7 @@
 }
 .osl-standings h3 { font-size: 14px !important; margin: 0 0 8px !important; }
 .osl-standings h4 { font-size: 11px !important; margin: 8px 0 5px !important; }
+.osl-standings h4 .osl-competition-update { font-weight: 400 !important; }
 .osl-post-results h4 { font-size: 11px !important; margin: 0 0 5px !important; }
 .osl-post-results p {
     color: #101010 !important;

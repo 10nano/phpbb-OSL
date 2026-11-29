@@ -108,7 +108,7 @@ class export_controller
         $competition_suffixes = [];
         foreach ($competition_updates as $comp_id => $updated)
         {
-            $competition_suffixes[$comp_id] = ' – ' . $this->manager->format_competition_update($updated, $this->language);
+            $competition_suffixes[$comp_id] = ' ( ' . $this->manager->format_competition_update($updated, $this->language) . ' )';
         }
         $report = $this->writer->build($league, $rounds, $standings, $labels, $competition_suffixes);
         try

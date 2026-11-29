@@ -9,7 +9,7 @@
             </div>
         </div>
         <!-- BEGIN postrow.osl_tables -->
-        <h4>{postrow.osl_tables.NAME}<!-- IF postrow.osl_tables.UPDATED --> – {postrow.osl_tables.UPDATED}<!-- ENDIF --></h4>
+        <h4><strong>{postrow.osl_tables.NAME}:</strong><!-- IF postrow.osl_tables.UPDATED --> <span class="osl-competition-update">( {postrow.osl_tables.UPDATED} )</span><!-- ENDIF --></h4>
         <!-- IF postrow.osl_tables.HAS_STANDINGS -->
         <div class="osl-results-scroll">
             <table class="osl-results-table">
