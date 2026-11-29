@@ -125,6 +125,7 @@ $lang = array_merge($lang, [
     'OSL_ADD_COMPETITION' => '+ Dodaj konkurencję',
     'OSL_REMOVE_COMPETITION' => 'Usuń konkurencję',
     'OSL_REMOVE_FIELD' => 'Usuń serię',
+    'OSL_SERIES_LOCK_WARNING' => 'Po zapisaniu ligi przez [Wyślij] tych pięciu pól nie będzie można już zmienić',
     'OSL_FIELD_LOCK_WARNING' => 'Po zapisaniu ligi przez [Wyślij] tego pola nie będzie już można zmienić.',
     'OSL_LEAGUE_LOCK_NOTICE' => 'Miesiąc rozpoczęcia, czas trwania i opcja Grupa są zablokowane po zapisaniu ligi.',
     'OSL_COMPETITION_LOCK_NOTICE' => 'Definicja punktacji zapisanej konkurencji jest zablokowana. Można zmienić tylko jej nazwę.',
