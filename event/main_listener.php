@@ -1008,6 +1008,47 @@ class main_listener implements EventSubscriberInterface
                 }
             }
         }
+        // A group-only reply changes existing results, not the forum's posts.
+        // The posting error event runs after phpBB's permission and form checks.
+        if ($league && !empty($league['groups_enabled']) && $mode === 'reply'
+            && $this->request->is_set_post('osl_form_results')
+            && $this->request->is_set_post('osl_shooter_group')
+            && !$this->submitted_competition_ids()
+            && trim($this->request->variable('message', '', true)) === ''
+            && !$this->request->variable('attachment_data', [['']])
+            && !empty($this->user->data['is_registered'])
+            && $this->auth->acl_get('f_reply', $forum_id)
+            && $this->auth->acl_get('f_read', $forum_id))
+        {
+            $shooter_id = (int) $this->user->data['user_id'];
+            $league_id = (int) $league['league_id'];
+            $group = trim($this->request->variable('osl_shooter_group', '', true));
+            $where = ' WHERE league_id = ' . $league_id . ' AND user_id = ' . $shooter_id;
+            $res = $this->db->sql_query_limit('SELECT shooter_group FROM ' . $this->results_table . $where, 1);
+            $existing_group = $this->db->sql_fetchrow($res);
+            $this->db->sql_freeresult($res);
+            if ($existing_group && $group !== $this->get_shooter_group($league_id, $shooter_id))
+            {
+                if (utf8_strlen(html_entity_decode($group, ENT_QUOTES, 'UTF-8')) > 20)
+                {
+                    $errors[] = $this->language->lang('OSL_ERR_GROUP_LENGTH');
+                }
+                else
+                {
+                    $empty_message_error = $this->language->lang('TOO_FEW_CHARS');
+                    $remaining_errors = array_values(array_filter($errors, static function ($error) use ($empty_message_error) {
+                        return $error !== $empty_message_error;
+                    }));
+                    if (!$remaining_errors && check_form_key('posting'))
+                    {
+                        $this->db->sql_query('UPDATE ' . $this->results_table .
+                            ' SET ' . $this->db->sql_build_array('UPDATE', ['shooter_group' => $group]) . $where);
+                        redirect(append_sid('viewtopic.php', 't=' . $topic_id) . '#osl-standings');
+                    }
+                }
+            }
+        }
+
         // A result submission constitutes the post content, even without a message.
         // Only waive phpBB's empty-message warning, not unrelated validation errors.
         if ($league
