@@ -117,6 +117,16 @@ var oslShowWarning = (function () {
                     <label for="osl_author_edit_results">{L_OSL_AUTHOR_EDIT_RESULTS}</label>
                     <input type="checkbox" id="osl_author_edit_results" name="osl_author_edit_results" value="1"<!-- IF OSL_AUTHOR_EDIT_RESULTS --> checked="checked"<!-- ENDIF --> />
                 </div>
+                <div class="osl-config-row">
+                    <label for="osl_declaration_enabled">{L_OSL_DECLARATION_ENABLE}</label>
+                    <input type="checkbox" id="osl_declaration_enabled" name="osl_declaration_enabled" value="1"<!-- IF OSL_DECLARATION_ENABLED --> checked="checked"<!-- ENDIF --> />
+                </div>
+                <div class="osl-instructions-editor" id="osl-declaration-editor"<!-- IF not OSL_DECLARATION_ENABLED --> style="display:none"<!-- ENDIF -->>
+                    <label for="osl_declaration_text">{L_OSL_DECLARATION_LABEL}</label>
+                    <textarea class="inputbox osl-form-input osl-instructions-input" id="osl_declaration_text" name="osl_declaration_text" rows="6" maxlength="10000">
+{OSL_DECLARATION_CONFIG_TEXT}</textarea>
+                    <p><small>{L_OSL_DECLARATION_HELP}</small></p>
+                </div>
                 <hr />
                 <h3>{L_OSL_COMPETITIONS}</h3>
                 <p>{L_OSL_COMPETITIONS_HELP}</p>
@@ -353,6 +363,15 @@ document.addEventListener('DOMContentLoaded', function () {
         instructionsToggle.addEventListener('change', toggleInstructions);
         toggleInstructions();
     }
+    var declarationToggle = document.getElementById('osl_declaration_enabled');
+    var declarationEditor = document.getElementById('osl-declaration-editor');
+    if (declarationToggle && declarationEditor) {
+        function toggleDeclaration() {
+            declarationEditor.style.display = declarationToggle.checked ? '' : 'none';
+        }
+        declarationToggle.addEventListener('change', toggleDeclaration);
+        toggleDeclaration();
+    }
     if (!container) { return; }
     var nextComp = 0;
     container.querySelectorAll('.osl-competition').forEach(function (item) {
@@ -481,6 +500,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 </dd>
             </dl>
             <!-- ENDIF -->
+            <!-- IF S_OSL_REQUIRE_DECLARATION -->
+            <label class="osl-declaration-choice" for="osl_declaration_accepted">
+                <input class="osl-declaration-checkbox" type="checkbox" id="osl_declaration_accepted" name="osl_declaration_accepted" value="1"<!-- IF S_OSL_DECLARATION_ACCEPTED --> checked="checked"<!-- ENDIF --> />
+                <span>{OSL_DECLARATION_TEXT}</span>
+            </label>
+            <input type="hidden" name="osl_declaration_hash" value="{OSL_DECLARATION_HASH}" />
+            <!-- ENDIF -->
+            <fieldset class="osl-declaration-results" id="osl-declaration-results"<!-- IF S_OSL_REQUIRE_DECLARATION and not S_OSL_DECLARATION_ACCEPTED --> disabled="disabled"<!-- ENDIF -->>
             <!-- BEGIN osl_result_competitions -->
             <div class="osl-result-competition panel bg2<!-- IF osl_result_competitions.REPORTED_THIS_MONTH --> osl-result-reported<!-- ENDIF -->" style="padding:12px;margin:12px 0" data-current-allowed="<!-- IF osl_result_competitions.CURRENT_ALLOWED -->1<!-- ELSE -->0<!-- ENDIF -->" data-previous-allowed="<!-- IF osl_result_competitions.PREVIOUS_ALLOWED -->1<!-- ELSE -->0<!-- ENDIF -->" data-current-from="{osl_result_competitions.CURRENT_START}" data-current-to="{osl_result_competitions.CURRENT_END}" data-today="{osl_result_competitions.TODAY}" data-previous-from="{osl_result_competitions.PREVIOUS_START}" data-previous-to="{osl_result_competitions.PREVIOUS_END}"<!-- IF osl_result_competitions.REPORTED_THIS_MONTH --> aria-disabled="true"<!-- ENDIF -->>
                 <h4>{osl_result_competitions.NAME}</h4>
@@ -535,6 +562,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <!-- ENDIF -->
             </div>
             <!-- END osl_result_competitions -->
+            </fieldset>
             <div class="osl-result-action-row">
                 <p class="osl-result-back"><a class="osl-result-back-button" href="{U_VIEW_FORUM}">&lt; {L_OSL_CREATORS_BACK}</a></p>
                 <div class="osl-submit-row">
@@ -548,6 +576,15 @@ document.addEventListener('DOMContentLoaded', function () {
 document.addEventListener('DOMContentLoaded', function () {
     var invalidScoreMessage = document.getElementById('osl-result-panel').dataset.invalidScoreMessage;
     var showWarning = oslShowWarning;
+    var declarationCheck = document.getElementById('osl_declaration_accepted');
+    var declarationResults = document.getElementById('osl-declaration-results');
+    if (declarationCheck && declarationResults) {
+        function updateDeclaration() {
+            declarationResults.disabled = !declarationCheck.checked;
+        }
+        declarationCheck.addEventListener('change', updateDeclaration);
+        updateDeclaration();
+    }
     // Count Unicode characters rather than UTF-16 code units. A native
     // maxlength would silently truncate paste and hide the rejected edit.
     var groupInput = document.getElementById('osl_shooter_group');
