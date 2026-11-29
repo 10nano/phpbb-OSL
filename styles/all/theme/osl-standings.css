@@ -768,3 +768,51 @@ textarea#message.osl-reply-instructions-placeholder::-webkit-input-placeholder {
     font-weight: bold;
     margin: 6px 0;
 }
+
+/* Warning icons for fields that become immutable after saving. */
+#osl-league-panel .osl-lock-hint-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 5px;
+    max-width: 100%;
+    min-width: 0;
+}
+#osl-league-panel button.osl-lock-hint {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    box-sizing: border-box;
+    padding: 0;
+    margin: 0;
+    border: 1.5px solid #d00000;
+    border-radius: 50%;
+    background: transparent;
+    color: #d00000;
+    font: bold 11px/1 Arial, sans-serif;
+    cursor: help;
+    box-shadow: none;
+}
+#osl-league-panel button.osl-lock-hint:focus-visible {
+    outline: 2px solid #d00000;
+    outline-offset: 2px;
+}
+.osl-field-lock-tooltip {
+    position: fixed;
+    z-index: 100000;
+    max-width: min(310px, calc(100vw - 16px));
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: 1px solid #b00000;
+    border-radius: 4px;
+    background: #fff;
+    color: #222;
+    font: 13px/1.4 Arial, sans-serif;
+    box-shadow: 0 2px 7px rgba(0,0,0,.22);
+    pointer-events: none;
+}
+.osl-field-lock-tooltip[hidden] { display: none !important; }

@@ -51,7 +51,7 @@ var oslShowWarning = (function () {
 <!-- ENDIF -->
 
 <!-- IF S_OSL_CAN_CREATE_LEAGUE -->
-<div class="panel bg3" id="osl-league-panel">
+<div class="panel bg3" id="osl-league-panel" data-lock-warning="{L_OSL_FIELD_LOCK_WARNING}">
     <div class="inner">
         <fieldset class="fields2">
             <input type="hidden" name="osl_form_league" value="1" />
@@ -379,6 +379,71 @@ document.addEventListener('DOMContentLoaded', function () {
         toggleDeclaration();
     }
     if (!container) { return; }
+    // Inform creators before saving immutable settings, including dynamic series.
+    var leaguePanel = document.getElementById('osl-league-panel');
+    var lockHint = document.createElement('div');
+    lockHint.id = 'osl-field-lock-tooltip';
+    lockHint.className = 'osl-field-lock-tooltip';
+    lockHint.setAttribute('role', 'tooltip');
+    lockHint.textContent = leaguePanel.dataset.lockWarning;
+    lockHint.hidden = true;
+    document.body.appendChild(lockHint);
+    var activeHint = null;
+    function hideLockHint() {
+        lockHint.hidden = true;
+        activeHint = null;
+    }
+    function showLockHint(button) {
+        activeHint = button;
+        lockHint.hidden = false;
+        var rect = button.getBoundingClientRect();
+        var left = Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - lockHint.offsetWidth - 8));
+        var top = rect.bottom + 6;
+        if (top + lockHint.offsetHeight > window.innerHeight - 8) {
+            top = Math.max(8, rect.top - lockHint.offsetHeight - 6);
+        }
+        lockHint.style.left = left + 'px';
+        lockHint.style.top = top + 'px';
+    }
+    function addLockWarning(input) {
+        if (!input || input.disabled || input.readOnly || input.dataset.oslLockHint) { return; }
+        input.dataset.oslLockHint = '1';
+        var target = input.type === 'checkbox' && input.closest('label') ? input.closest('label') : input;
+        var wrapper = document.createElement('span');
+        wrapper.className = 'osl-lock-hint-wrap';
+        target.parentNode.insertBefore(wrapper, target);
+        wrapper.appendChild(target);
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'osl-lock-hint';
+        button.textContent = '!';
+        button.setAttribute('aria-label', lockHint.textContent);
+        button.setAttribute('aria-describedby', lockHint.id);
+        wrapper.appendChild(button);
+        button.addEventListener('mouseenter', function () { showLockHint(button); });
+        button.addEventListener('mouseleave', function () { if (document.activeElement !== button) { hideLockHint(); } });
+        button.addEventListener('focus', function () { showLockHint(button); });
+        button.addEventListener('blur', hideLockHint);
+        button.addEventListener('click', function (event) {
+            event.stopPropagation();
+            showLockHint(button);
+        });
+    }
+    function addSeriesLockWarnings(root) {
+        root.querySelectorAll('.osl-field-row input:not([type="hidden"])').forEach(addLockWarning);
+    }
+    ['osl_enabled', 'osl_start_date', 'osl_duration_months', 'osl_groups_enabled'].forEach(function (id) {
+        addLockWarning(document.getElementById(id));
+    });
+    addSeriesLockWarnings(container);
+    document.addEventListener('click', function (event) {
+        if (activeHint && !activeHint.contains(event.target)) { hideLockHint(); }
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') { hideLockHint(); }
+    });
+    window.addEventListener('resize', hideLockHint);
+    window.addEventListener('scroll', hideLockHint, true);
     var nextComp = 0;
     container.querySelectorAll('.osl-competition').forEach(function (item) {
         nextComp = Math.max(nextComp, parseInt(item.dataset.oslComp, 10) + 1 || 0);
@@ -452,6 +517,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         var markup = document.getElementById('osl-new-field-template').innerHTML.replace(/__C__/g, compIndex).replace(/__F__/g, nextField);
         comp.querySelector('.osl-comp-fields').insertAdjacentHTML('beforeend', markup);
+        addSeriesLockWarnings(comp);
         refreshFieldStates(comp);
     }
     add.addEventListener('click', function () {
