@@ -131,6 +131,29 @@ class league_manager
             : null;
     }
 
+    /** Latest creation/edit time of a result post, grouped by competition. */
+    public function get_competition_results_updated_at(int $league_id): array
+    {
+        $sql = 'SELECT r.competition_id, MAX(p.post_time) AS latest_post, MAX(p.post_edit_time) AS latest_edit
+            FROM ' . $this->results_table . ' r
+            JOIN ' . POSTS_TABLE . ' p ON p.post_id = r.post_id
+            WHERE r.league_id = ' . $league_id . '
+            GROUP BY r.competition_id';
+        $res = $this->db->sql_query($sql);
+        $updated = [];
+        $timezone = new \DateTimeZone('Europe/Warsaw');
+        while ($row = $this->db->sql_fetchrow($res))
+        {
+            $timestamp = max((int) ($row['latest_post'] ?? 0), (int) ($row['latest_edit'] ?? 0));
+            if ($timestamp > 0)
+            {
+                $updated[(int) $row['competition_id']] = (new \DateTimeImmutable('@' . $timestamp))->setTimezone($timezone);
+            }
+        }
+        $this->db->sql_freeresult($res);
+        return $updated;
+    }
+
     public function get_competitions(int $league_id): array
     {
         $sql = 'SELECT * FROM ' . $this->competitions_table . ' WHERE league_id = ' . $league_id . ' ORDER BY sort_order ASC, competition_id ASC';
