@@ -417,8 +417,9 @@ document.addEventListener('DOMContentLoaded', function () {
         wrapper.className = 'osl-lock-hint-wrap';
         target.parentNode.insertBefore(wrapper, target);
         wrapper.appendChild(target);
-        var button = document.createElement('button');
-        button.type = 'button';
+        var button = document.createElement('span');
+        button.setAttribute('role', 'button');
+        button.tabIndex = 0;
         button.className = 'osl-lock-hint';
         button.textContent = '!';
         button.setAttribute('aria-label', lockHint.textContent);
@@ -427,6 +428,12 @@ document.addEventListener('DOMContentLoaded', function () {
         button.addEventListener('mouseenter', function () { showLockHint(button); });
         button.addEventListener('mouseleave', function () { if (document.activeElement !== button) { hideLockHint(); } });
         button.addEventListener('focus', function () { showLockHint(button); });
+        button.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                showLockHint(button);
+            }
+        });
         button.addEventListener('blur', hideLockHint);
         button.addEventListener('click', function (event) {
             event.stopPropagation();
