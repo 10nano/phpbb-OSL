@@ -432,17 +432,18 @@ class main_listener implements EventSubscriberInterface
                 : $this->format_start_month($this->osl_now()));
             $this->template->assign_vars([
                 'S_OSL_CAN_CREATE_LEAGUE' => true,
-                'OSL_ENABLED' => $this->request->is_set_post('osl_form_league') ? $this->request->is_set_post('osl_enabled') : (bool) $league,
+                'OSL_LEAGUE_LOCKED' => (bool) $league,
+                'OSL_ENABLED' => (bool) $league || $this->request->is_set_post('osl_enabled'),
                 // phpBB already prepares this subject for safe template output.
                 // The live preview is updated from the native #subject field.
                 'OSL_TITLE' => (string) ($data['post_subject'] ?? ''),
                 'OSL_HAS_TOPIC_SUBJECT' => trim((string) ($data['post_subject'] ?? '')) !== '',
                 'OSL_SHORT_NAME' => $this->e($this->request->variable('osl_short_name', $league['short_name'] ?? '', true)),
-                'OSL_START_DATE' => $this->e($start),
-                'OSL_DURATION_MONTHS' => $this->request->variable('osl_duration_months', (int) ($league['duration_months'] ?? 12)),
+                'OSL_START_DATE' => $this->e($league ? $this->format_start_month((int) $league['start_date']) : $start),
+                'OSL_DURATION_MONTHS' => $league ? (int) $league['duration_months'] : $this->request->variable('osl_duration_months', 12),
                 'OSL_BEST_ROUNDS' => $this->request->variable('osl_best_rounds', (int) ($league['best_rounds_count'] ?? 8)),
                 'OSL_EXTENSION_DAYS' => $this->request->variable('osl_extension_days', (int) ($league['extension_days'] ?? 0)),
-                'OSL_GROUPS_ENABLED' => $this->request->is_set_post('osl_form_league')
+                'OSL_GROUPS_ENABLED' => !$league && $this->request->is_set_post('osl_form_league')
                     ? $this->request->is_set_post('osl_groups_enabled')
                     : (bool) ($league['groups_enabled'] ?? false),
                 'OSL_INSTRUCTIONS_ENABLED' => $this->request->is_set_post('osl_form_league')
@@ -474,6 +475,32 @@ class main_listener implements EventSubscriberInterface
                     $definitions[] = ['id' => $comp['competition_id'], 'name' => $comp['title'], 'fields_schema' => $comp['fields_schema']];
                 }
             }
+            // Always render saved scoring definitions from the database.
+            if ($league)
+            {
+                $posted = $definitions;
+                $definitions = [];
+                foreach ($league['competitions'] as $id => $stored)
+                {
+                    $name = $stored['title'];
+                    foreach ($posted as $candidate)
+                    {
+                        if ((int) $candidate['id'] === (int) $id)
+                        {
+                            $name = $candidate['name'];
+                            break;
+                        }
+                    }
+                    $definitions[] = ['id' => $id, 'name' => $name, 'fields_schema' => $stored['fields_schema']];
+                }
+                foreach ($posted as $candidate)
+                {
+                    if (!$candidate['id'])
+                    {
+                        $definitions[] = $candidate;
+                    }
+                }
+            }
             if (!$definitions)
             {
                 $definitions = [['id' => 0, 'name' => $this->language->lang('OSL_DEFAULT_COMPETITION_NAME'), 'fields_schema' => [['name' => $this->language->lang('OSL_DEFAULT_FIELD_NAME'), 'min' => 0, 'max' => 40]]]];
@@ -484,6 +511,7 @@ class main_listener implements EventSubscriberInterface
                     'INDEX' => $slot,
                     'ID' => $comp['id'],
                     'NAME' => $this->e($comp['name']),
+                    'LOCKED' => (bool) $comp['id'],
                 ]);
                 foreach ($comp['fields_schema'] as $i => $field)
                 {
@@ -765,7 +793,7 @@ class main_listener implements EventSubscriberInterface
                         else
                         {
                             $current = $league['competitions'][$comp['id']];
-                            if ($this->comparable_fields_schema($current['fields_schema']) != $this->comparable_fields_schema($comp['fields_schema']) && $this->league_has_results((int) $league['league_id'], $comp['id']))
+                            if ($this->comparable_fields_schema($current['fields_schema']) != $this->comparable_fields_schema($comp['fields_schema']))
                             {
                                 $errors[] = $this->language->lang('OSL_ERR_COMPETITION_LOCKED');
                             }
@@ -776,8 +804,6 @@ class main_listener implements EventSubscriberInterface
                 }
                 if ($league)
                 {
-                    $league_id = (int) $league['league_id'];
-                    if ($this->league_has_results($league_id))
                     {
                         if ($this->format_start_month($start) !== $this->format_start_month((int) $league['start_date'])
                             || $duration !== (int) $league['duration_months'])
@@ -792,7 +818,7 @@ class main_listener implements EventSubscriberInterface
                     }
                     foreach ($league['competitions'] as $id => $comp)
                     {
-                        if (!isset($retained[$id]) && $this->league_has_results($league_id, (int) $id))
+                        if (!isset($retained[$id]))
                         {
                             $errors[] = $this->language->lang('OSL_ERR_COMPETITION_LOCKED');
                         }
@@ -1008,6 +1034,8 @@ class main_listener implements EventSubscriberInterface
             $this->db->sql_transaction('begin');
             if ($league)
             {
+                // Immutable settings are never rewritten on an existing league.
+                unset($sql_ary['start_date'], $sql_ary['duration_months'], $sql_ary['groups_enabled']);
                 $this->db->sql_query('UPDATE ' . $this->leagues_table . ' SET ' . $this->db->sql_build_array('UPDATE', $sql_ary) . ' WHERE league_id = ' . (int) $league['league_id']);
                 $league_id = (int) $league['league_id'];
             }
@@ -1016,7 +1044,6 @@ class main_listener implements EventSubscriberInterface
                 $this->db->sql_query('INSERT INTO ' . $this->leagues_table . ' ' . $this->db->sql_build_array('INSERT', $sql_ary));
                 $league_id = (int) $this->db->sql_nextid();
             }
-            $keep_ids = [];
             foreach ($this->posted_competitions() as $position => $comp)
             {
                 $comp_sql = [
@@ -1027,23 +1054,13 @@ class main_listener implements EventSubscriberInterface
                 ];
                 if ($comp['id'])
                 {
+                    unset($comp_sql['fields_schema'], $comp_sql['sort_order']);
                     $this->db->sql_query('UPDATE ' . $this->competitions_table . ' SET ' . $this->db->sql_build_array('UPDATE', $comp_sql) . ' WHERE competition_id = ' . $comp['id'] . ' AND league_id = ' . $league_id);
-                    $keep_ids[] = $comp['id'];
                 }
                 else
                 {
                     $this->db->sql_query('INSERT INTO ' . $this->competitions_table . ' ' . $this->db->sql_build_array('INSERT', $comp_sql));
-                    $keep_ids[] = (int) $this->db->sql_nextid();
                 }
-            }
-            if ($league)
-            {
-                $where = 'league_id = ' . $league_id;
-                if ($keep_ids)
-                {
-                    $where .= ' AND ' . $this->db->sql_in_set('competition_id', $keep_ids, true);
-                }
-                $this->db->sql_query('DELETE FROM ' . $this->competitions_table . ' WHERE ' . $where);
             }
             $this->db->sql_transaction('commit');
             return;

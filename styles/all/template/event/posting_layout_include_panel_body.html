@@ -58,7 +58,8 @@ var oslShowWarning = (function () {
             <div class="osl-config-row osl-config-enable">
                 <span class="osl-config-label-spacer"></span>
                 <label for="osl_enabled" class="osl-enable-label">
-                    <input type="checkbox" name="osl_enabled" id="osl_enabled" value="1"<!-- IF OSL_ENABLED --> checked="checked"<!-- ENDIF --> />
+                    <input type="checkbox" name="osl_enabled" id="osl_enabled" value="1"<!-- IF OSL_LEAGUE_LOCKED --> disabled="disabled"<!-- ENDIF --><!-- IF OSL_ENABLED --> checked="checked"<!-- ENDIF --> />
+                    <!-- IF OSL_LEAGUE_LOCKED --><input type="hidden" name="osl_enabled" value="1" /><!-- ENDIF -->
                     {L_OSL_ENABLE_LEAGUE}
                 </label>
             </div>
@@ -76,12 +77,12 @@ var oslShowWarning = (function () {
                 </div>
                 <div class="osl-config-row">
                     <label for="osl_start_date">{L_OSL_START_DATE}</label>
-                    <input class="inputbox osl-form-input osl-form-input-date" type="month" id="osl_start_date" name="osl_start_date" value="{OSL_START_DATE}" />
+                    <input class="inputbox osl-form-input osl-form-input-date" type="month" id="osl_start_date" name="osl_start_date" value="{OSL_START_DATE}"<!-- IF OSL_LEAGUE_LOCKED --> readonly="readonly"<!-- ENDIF --> />
                 </div>
                 <div class="osl-config-row">
                     <label for="osl_duration_months">{L_OSL_DURATION_MONTHS}</label>
                     <div class="osl-number-controls">
-                        <input class="inputbox osl-form-input osl-form-input-number" type="number" id="osl_duration_months" name="osl_duration_months" min="1" max="24" step="1" inputmode="numeric" value="{OSL_DURATION_MONTHS}" aria-describedby="osl-duration-range" />
+                        <input class="inputbox osl-form-input osl-form-input-number" type="number" id="osl_duration_months" name="osl_duration_months" min="1" max="24" step="1" inputmode="numeric" value="{OSL_DURATION_MONTHS}" aria-describedby="osl-duration-range"<!-- IF OSL_LEAGUE_LOCKED --> readonly="readonly"<!-- ENDIF --> />
                         <span class="osl-number-range" id="osl-duration-range">1–24</span>
                     </div>
                 </div>
@@ -101,8 +102,10 @@ var oslShowWarning = (function () {
                 </div>
                 <div class="osl-config-row">
                     <label for="osl_groups_enabled">{L_OSL_GROUPS_ENABLED}</label>
-                    <input type="checkbox" id="osl_groups_enabled" name="osl_groups_enabled" value="1"<!-- IF OSL_GROUPS_ENABLED --> checked="checked"<!-- ENDIF --> />
+                    <input type="checkbox" id="osl_groups_enabled" name="osl_groups_enabled" value="1"<!-- IF OSL_GROUPS_ENABLED --> checked="checked"<!-- ENDIF --><!-- IF OSL_LEAGUE_LOCKED --> disabled="disabled"<!-- ENDIF --> />
+                    <!-- IF OSL_LEAGUE_LOCKED and OSL_GROUPS_ENABLED --><input type="hidden" name="osl_groups_enabled" value="1" /><!-- ENDIF -->
                 </div>
+                <!-- IF OSL_LEAGUE_LOCKED --><p class="osl-lock-notice">{L_OSL_LEAGUE_LOCK_NOTICE}</p><!-- ENDIF -->
                 <div class="osl-config-row">
                     <label for="osl_instructions_enabled">{L_OSL_REPLY_INSTRUCTIONS_ENABLE}</label>
                     <input type="checkbox" id="osl_instructions_enabled" name="osl_instructions_enabled" value="1"<!-- IF OSL_INSTRUCTIONS_ENABLED --> checked="checked"<!-- ENDIF --> />
@@ -132,31 +135,34 @@ var oslShowWarning = (function () {
                 <p>{L_OSL_COMPETITIONS_HELP}</p>
                 <div id="osl-competitions-container">
                     <!-- BEGIN osl_competitions -->
-                    <div class="osl-competition panel bg2" data-osl-comp="{osl_competitions.INDEX}">
+                    <div class="osl-competition panel bg2" data-osl-comp="{osl_competitions.INDEX}"<!-- IF osl_competitions.LOCKED --> data-osl-locked="1"<!-- ENDIF -->>
                         <input type="hidden" name="osl_comp_id[{osl_competitions.INDEX}]" value="{osl_competitions.ID}" />
                         <div class="osl-comp-name-row">
                             <label for="osl_comp_name_{osl_competitions.INDEX}">{L_OSL_COMPETITION_NAME}</label>
                             <div class="osl-comp-name-controls">
                                 <input class="inputbox osl-form-input osl-form-input-comp-name" type="text" id="osl_comp_name_{osl_competitions.INDEX}" name="osl_comp_name[{osl_competitions.INDEX}]" value="{osl_competitions.NAME}" maxlength="255" />
-                                <button type="button" class="button2 osl-remove-competition">{L_OSL_REMOVE_COMPETITION}</button>
+                                <button type="button" class="button2 osl-remove-competition"<!-- IF osl_competitions.LOCKED --> disabled="disabled"<!-- ENDIF -->>{L_OSL_REMOVE_COMPETITION}</button>
                             </div>
                         </div>
                         <strong>{L_OSL_FIELDS_SCHEMA}</strong>
                         <div class="osl-comp-fields">
                             <!-- BEGIN osl_competitions.fields -->
                             <div class="osl-field-row">
-                                <input class="inputbox osl-form-input osl-form-input-field-name" type="text" name="osl_comp_field_name[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="{osl_competitions.fields.NAME}" placeholder="{L_OSL_FIELD_NAME}" />
-                                <label>{L_OSL_FIELD_MIN}: <input class="inputbox osl-form-input osl-form-input-range" type="number" step="<!-- IF osl_competitions.fields.DECIMAL_ENABLED -->0.1<!-- ELSE -->1<!-- ENDIF -->" name="osl_comp_field_min[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="{osl_competitions.fields.MIN}" /></label>
-                                <label>{L_OSL_FIELD_MAX}: <input class="inputbox osl-form-input osl-form-input-range" type="number" step="<!-- IF osl_competitions.fields.DECIMAL_ENABLED -->0.1<!-- ELSE -->1<!-- ENDIF -->" name="osl_comp_field_max[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="{osl_competitions.fields.MAX}" /></label>
-                                <label class="osl-decimal-config"><input class="osl-decimal-toggle" type="checkbox" aria-describedby="osl-decimal-note-{osl_competitions.INDEX}" name="osl_comp_field_decimal[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="1"<!-- IF osl_competitions.fields.DECIMAL_ENABLED --> checked="checked"<!-- ENDIF --> /> <span>{L_OSL_ENABLE_DECIMALS}<sup class="osl-decimal-marker" aria-hidden="true">*</sup></span></label>
-                                <label class="osl-tenx-config"><input class="osl-tenx-toggle" type="checkbox" name="osl_comp_field_tenx[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="1"<!-- IF osl_competitions.fields.TENX_ENABLED --> checked="checked"<!-- ENDIF --> /> {L_OSL_ENABLE_TENX}</label>
-                                <button type="button" class="button2 osl-remove-field" title="{L_OSL_REMOVE_FIELD}">{L_OSL_REMOVE_FIELD}</button>
+                                <input class="inputbox osl-form-input osl-form-input-field-name" type="text" name="osl_comp_field_name[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="{osl_competitions.fields.NAME}" placeholder="{L_OSL_FIELD_NAME}"<!-- IF osl_competitions.LOCKED --> readonly="readonly"<!-- ENDIF --> />
+                                <label>{L_OSL_FIELD_MIN}: <input class="inputbox osl-form-input osl-form-input-range" type="number" step="<!-- IF osl_competitions.fields.DECIMAL_ENABLED -->0.1<!-- ELSE -->1<!-- ENDIF -->" name="osl_comp_field_min[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="{osl_competitions.fields.MIN}"<!-- IF osl_competitions.LOCKED --> readonly="readonly"<!-- ENDIF --> /></label>
+                                <label>{L_OSL_FIELD_MAX}: <input class="inputbox osl-form-input osl-form-input-range" type="number" step="<!-- IF osl_competitions.fields.DECIMAL_ENABLED -->0.1<!-- ELSE -->1<!-- ENDIF -->" name="osl_comp_field_max[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="{osl_competitions.fields.MAX}"<!-- IF osl_competitions.LOCKED --> readonly="readonly"<!-- ENDIF --> /></label>
+                                <label class="osl-decimal-config"><input class="osl-decimal-toggle" type="checkbox" aria-describedby="osl-decimal-note-{osl_competitions.INDEX}" name="osl_comp_field_decimal[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="1"<!-- IF osl_competitions.fields.DECIMAL_ENABLED --> checked="checked"<!-- ENDIF --><!-- IF osl_competitions.LOCKED --> disabled="disabled"<!-- ENDIF --> /> <span>{L_OSL_ENABLE_DECIMALS}<sup class="osl-decimal-marker" aria-hidden="true">*</sup></span></label>
+                                <label class="osl-tenx-config"><input class="osl-tenx-toggle" type="checkbox" name="osl_comp_field_tenx[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="1"<!-- IF osl_competitions.fields.TENX_ENABLED --> checked="checked"<!-- ENDIF --><!-- IF osl_competitions.LOCKED --> disabled="disabled"<!-- ENDIF --> /> {L_OSL_ENABLE_TENX}</label>
+                                <!-- IF osl_competitions.LOCKED and osl_competitions.fields.DECIMAL_ENABLED --><input type="hidden" name="osl_comp_field_decimal[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="1" /><!-- ENDIF -->
+                                <!-- IF osl_competitions.LOCKED and osl_competitions.fields.TENX_ENABLED --><input type="hidden" name="osl_comp_field_tenx[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="1" /><!-- ENDIF -->
+                                <button type="button" class="button2 osl-remove-field" title="{L_OSL_REMOVE_FIELD}"<!-- IF osl_competitions.LOCKED --> disabled="disabled"<!-- ENDIF -->>{L_OSL_REMOVE_FIELD}</button>
                             </div>
                             <!-- END osl_competitions.fields -->
                         </div>
                         <div class="osl-decimal-note" id="osl-decimal-note-{osl_competitions.INDEX}"><span class="osl-decimal-marker" aria-hidden="true">*</span> {L_OSL_DECIMAL_NOTE}</div>
                         <div class="osl-competition-actions">
-                            <button type="button" class="button2 osl-add-field">{L_OSL_ADD_FIELD}</button>
+                            <button type="button" class="button2 osl-add-field"<!-- IF osl_competitions.LOCKED --> disabled="disabled"<!-- ENDIF -->>{L_OSL_ADD_FIELD}</button>
+                            <!-- IF osl_competitions.LOCKED --><p class="osl-lock-notice">{L_OSL_COMPETITION_LOCK_NOTICE}</p><!-- ENDIF -->
                         </div>
                     </div>
                     <!-- END osl_competitions -->
@@ -273,7 +279,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 bestField.setValue(months);
             }
         }
-        boundedInteger(durationInput, 12, updateBestLimit);
+        if (!durationInput.readOnly) { boundedInteger(durationInput, 12, updateBestLimit); }
         updateBestLimit(Number(durationInput.value));
         var bestField = boundedInteger(bestInput, Math.min(8, Number(durationInput.value)));
         boundedInteger(extensionInput, 0);
@@ -385,7 +391,7 @@ document.addEventListener('DOMContentLoaded', function () {
         container.querySelectorAll('.osl-competition').forEach(function (comp) {
             var removeCompetitionButton = comp.querySelector('.osl-remove-competition');
             if (removeCompetitionButton) {
-                var canRemoveCompetition = competitionCount > 1;
+                var canRemoveCompetition = competitionCount > 1 && comp.dataset.oslLocked !== '1';
                 removeCompetitionButton.disabled = !canRemoveCompetition;
                 removeCompetitionButton.classList.toggle('osl-button-disabled', !canRemoveCompetition);
                 removeCompetitionButton.setAttribute('aria-disabled', canRemoveCompetition ? 'false' : 'true');
@@ -427,7 +433,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function refreshFieldStates(comp) {
         comp.querySelectorAll('.osl-field-row').forEach(refreshDecimalStep);
         var fieldButtons = comp.querySelectorAll('.osl-remove-field');
-        var canRemoveField = fieldButtons.length > 1;
+        var canRemoveField = fieldButtons.length > 1 && comp.dataset.oslLocked !== '1';
         fieldButtons.forEach(function (button) {
             button.disabled = !canRemoveField;
             button.classList.toggle('osl-button-disabled', !canRemoveField);
@@ -464,7 +470,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var button = event.target.closest('button');
         if (!button || button.disabled) { return; }
         var comp = button.closest('.osl-competition');
-        if (!comp) { return; }
+        if (!comp || comp.dataset.oslLocked === '1') { return; }
         if (button.classList.contains('osl-add-field')) {
             if (comp.querySelectorAll('.osl-field-row').length < 20) { addField(comp); }
         } else if (button.classList.contains('osl-remove-field')) {
