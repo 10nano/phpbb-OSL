@@ -985,7 +985,8 @@ class main_listener implements EventSubscriberInterface
             : '';
 
         // Defense in depth: never change stored results if a selected date is invalid or future.
-        $today = $this->format_date($this->osl_now());
+        $result_updated_at = $this->osl_now();
+        $today = $this->format_date($result_updated_at);
         foreach ($selected as $comp_id)
         {
             $date = $this->parse_date((string) ($dates[$comp_id] ?? ''), true);
@@ -1034,6 +1035,7 @@ class main_listener implements EventSubscriberInterface
                 'user_id' => (int) $data['poster_id'],
                 'shooter_group' => $group,
                 'round_date' => $date,
+                'result_updated_at' => $result_updated_at,
                 'round_index' => $round,
                 'scores_data' => json_encode($score_map, JSON_UNESCAPED_UNICODE),
                 'x_scores_data' => json_encode($tenx_map, JSON_UNESCAPED_UNICODE),
