@@ -1125,11 +1125,6 @@ class main_listener implements EventSubscriberInterface
             $heading = $short_name !== ''
                 ? $this->language->lang('OSL_STANDINGS_SHORT', $short_name)
                 : $this->language->lang('OSL_STANDINGS_TITLE');
-            $updated = $this->manager->get_results_updated_at((int) $league['league_id']);
-            if ($updated !== null)
-            {
-                $heading = $this->language->lang('OSL_STANDINGS_UPDATED', $heading, $updated->format('d.m.Y'), $updated->format('H:i'));
-            }
             $post_row['OSL_STANDINGS_HEADING'] = $this->e($heading);
             // One export group for the entire league, not one per competition.
             $post_row['U_OSL_EXPORT_CSV'] = $this->controller_helper->route('tennano_osl_export', ['topic_id' => $topic_id, 'format' => 'csv']);
@@ -1163,10 +1158,15 @@ class main_listener implements EventSubscriberInterface
                 'Dec' => $this->language->lang('OSL_MONTH_DEC'),
             ];
             $post_row['osl_tables'] = [];
+            $competition_updates = $this->manager->get_competition_results_updated_at((int) $league['league_id']);
             foreach ($league['competitions'] as $comp_id => $comp)
             {
+                $updated = $competition_updates[$comp_id] ?? null;
                 $table = [
                     'NAME' => $this->e($comp['title']),
+                    'UPDATED' => $updated !== null
+                        ? $this->e($this->language->lang('OSL_COMPETITION_UPDATED', $updated->format('d.m.Y'), $updated->format('H:i')))
+                        : '',
                     'HAS_TENX' => $this->manager->competition_has_tenx($comp),
                     'HAS_STANDINGS' => !empty($this->cached_standings[$topic_id][$comp_id]),
                     'rounds' => [],
