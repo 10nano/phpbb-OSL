@@ -3,7 +3,7 @@
 namespace tennano\osl\service;
 
 /**
- * A local-only test clock. Does not change PHP, phpBB or system time.
+ * A local-only test clock. Optionally supplies phpBB posting timestamps.
  *
  * This deliberately has no service registration: it uses the request object
  * already injected into the existing listener, avoiding container changes.
@@ -45,6 +45,14 @@ final class test_clock
 
         $date = self::parse_local_datetime((string) ($config[self::CONFIG_DATETIME] ?? ''));
         return $date ? $date->getTimestamp() : null;
+    }
+
+    public const CONFIG_FORUM = 'tennano_osl_test_clock_forum';
+
+    public static function forum_time(\phpbb\request\request $request): ?int
+    {
+        global $config;
+        return !empty($config[self::CONFIG_FORUM]) ? self::simulated_time($request) : null;
     }
 
     public static function now(\phpbb\request\request $request): int

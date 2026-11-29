@@ -58,6 +58,7 @@ class main_listener implements EventSubscriberInterface
             'core.viewforum_modify_page_title' => 'viewforum_add_creator_management_link',
             'core.posting_modify_template_vars' => 'posting_modify_template_vars',
             'core.posting_modify_submission_errors' => 'posting_validate_submission',
+            'core.modify_submit_post_data' => 'apply_forum_test_clock',
             'core.submit_post_end' => 'submit_post_save_data',
             'core.delete_posts_after' => 'delete_posts_remove_results',
             'core.delete_topics_after_query' => 'delete_topics_remove_leagues',
@@ -66,6 +67,22 @@ class main_listener implements EventSubscriberInterface
             'core.viewtopic_modify_post_action_conditions' => 'allow_league_author_edit',
             'core.posting_modify_cannot_edit_conditions' => 'allow_league_author_posting_edit',
         ];
+    }
+
+    /** Let phpBB use its native timestamp handling for new posts and edits. */
+    public function apply_forum_test_clock($event)
+    {
+        if (!in_array($event['mode'], ['post', 'reply', 'quote', 'edit'], true))
+        {
+            return;
+        }
+        $now = \tennano\osl\service\test_clock::forum_time($this->request);
+        if ($now !== null)
+        {
+            $data = $event['data'];
+            $data['post_time'] = $now;
+            $event['data'] = $data;
+        }
     }
 
     public function load_language_on_setup($event)

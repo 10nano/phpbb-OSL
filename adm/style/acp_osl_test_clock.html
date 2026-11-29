@@ -26,6 +26,11 @@
         </dl>
         <div id="osl_test_clock_fields"{% if not OSL_TEST_CLOCK_ENABLED %} hidden="hidden"{% endif %}>
             <dl>
+                <dt><label for="osl_test_clock_forum">{{ lang('ACP_TENNANO_OSL_CLOCK_FORUM') }}</label><br />
+                    <span>{{ lang('ACP_TENNANO_OSL_CLOCK_FORUM_EXPLAIN') }}</span></dt>
+                <dd><input type="checkbox" class="radio" name="osl_test_clock_forum" id="osl_test_clock_forum" value="1"{% if OSL_TEST_CLOCK_FORUM %} checked="checked"{% endif %} /></dd>
+            </dl>
+            <dl>
                 <dt><label for="osl_test_clock_date">{{ lang('ACP_TENNANO_OSL_CLOCK_DATE') }}</label></dt>
                 <dd><input type="date" id="osl_test_clock_date" name="osl_test_clock_date" value="{{ OSL_TEST_CLOCK_DATE }}"{% if OSL_TEST_CLOCK_ENABLED %} required="required"{% else %} disabled="disabled"{% endif %} /></dd>
             </dl>

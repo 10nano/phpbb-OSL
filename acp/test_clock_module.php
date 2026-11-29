@@ -46,6 +46,7 @@ class test_clock_module
                 }
 
                 $config->set(test_clock::CONFIG_DATETIME, $parsed->format('Y-m-d H:i'));
+                $config->set(test_clock::CONFIG_FORUM, $request->variable('osl_test_clock_forum', 0) === 1 ? 1 : 0);
             }
 
             // Disabling debug preserves the last valid test date and time.
@@ -61,6 +62,7 @@ class test_clock_module
         $enabled = !empty($config[test_clock::CONFIG_ENABLED]);
         $template->assign_vars([
             'OSL_TEST_CLOCK_ENABLED' => $enabled,
+            'OSL_TEST_CLOCK_FORUM' => !empty($config[test_clock::CONFIG_FORUM]),
             'OSL_TEST_CLOCK_DATE' => substr($stored, 0, 10),
             'OSL_TEST_CLOCK_TIME' => substr($stored, 11, 5),
             'OSL_TEST_CLOCK_LOCAL_REQUEST' => test_clock::is_local_request($request),
