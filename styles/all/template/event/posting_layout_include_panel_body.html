@@ -60,14 +60,18 @@ var oslShowWarning = (function () {
     <div class="inner">
         <fieldset class="fields2">
             <input type="hidden" name="osl_form_league" value="1" />
+            <!-- IF OSL_LEAGUE_LOCKED -->
+            <input type="hidden" name="osl_enabled" value="1" />
+            <input type="checkbox" id="osl_enabled" checked="checked" disabled="disabled" hidden="hidden" style="display:none" />
+            <!-- ELSE -->
             <div class="osl-config-row osl-config-enable">
                 <span class="osl-config-label-spacer"></span>
                 <label for="osl_enabled" class="osl-enable-label">
-                    <input type="checkbox" name="osl_enabled" id="osl_enabled" value="1"<!-- IF OSL_LEAGUE_LOCKED --> disabled="disabled"<!-- ENDIF --><!-- IF OSL_ENABLED --> checked="checked"<!-- ENDIF --> />
-                    <!-- IF OSL_LEAGUE_LOCKED --><input type="hidden" name="osl_enabled" value="1" /><!-- ENDIF -->
+                    <input type="checkbox" name="osl_enabled" id="osl_enabled" value="1"<!-- IF OSL_ENABLED --> checked="checked"<!-- ENDIF --> />
                     {L_OSL_ENABLE_LEAGUE}
                 </label>
             </div>
+            <!-- ENDIF -->
             <div id="osl-league-settings"<!-- IF not OSL_ENABLED --> style="display:none"<!-- ENDIF -->>
                 <div class="osl-config-row">
                     <span class="osl-config-label">{L_OSL_TITLE}</span>
@@ -437,7 +441,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function addSeriesLockWarnings(root) {
         root.querySelectorAll('.osl-field-row input:not([type="hidden"])').forEach(addLockWarning);
     }
-    ['osl_enabled', 'osl_start_date', 'osl_duration_months', 'osl_groups_enabled'].forEach(function (id) {
+    ['osl_start_date', 'osl_duration_months', 'osl_groups_enabled'].forEach(function (id) {
         addLockWarning(document.getElementById(id));
     });
     addSeriesLockWarnings(container);
