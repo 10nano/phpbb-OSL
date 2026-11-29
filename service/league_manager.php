@@ -131,23 +131,29 @@ class league_manager
             : null;
     }
 
-    /** Latest creation/edit time of a result post, grouped by competition. */
+    /** Latest result timestamp and its author for each competition. */
     public function get_competition_results_updated_at(int $league_id): array
     {
-        $sql = 'SELECT r.competition_id, MAX(p.post_time) AS latest_post, MAX(p.post_edit_time) AS latest_edit
+        $sql = 'SELECT r.competition_id, r.post_id, r.result_id, u.username,
+                CASE WHEN p.post_edit_time > p.post_time THEN p.post_edit_time ELSE p.post_time END AS updated_at
             FROM ' . $this->results_table . ' r
             JOIN ' . POSTS_TABLE . ' p ON p.post_id = r.post_id
+            LEFT JOIN ' . USERS_TABLE . ' u ON u.user_id = r.user_id
             WHERE r.league_id = ' . $league_id . '
-            GROUP BY r.competition_id';
+            ORDER BY r.competition_id, updated_at DESC, r.post_id DESC, r.result_id DESC';
         $res = $this->db->sql_query($sql);
         $updated = [];
         $timezone = new \DateTimeZone('Europe/Warsaw');
         while ($row = $this->db->sql_fetchrow($res))
         {
-            $timestamp = max((int) ($row['latest_post'] ?? 0), (int) ($row['latest_edit'] ?? 0));
-            if ($timestamp > 0)
+            $competition_id = (int) $row['competition_id'];
+            $timestamp = (int) $row['updated_at'];
+            if ($timestamp > 0 && !isset($updated[$competition_id]))
             {
-                $updated[(int) $row['competition_id']] = (new \DateTimeImmutable('@' . $timestamp))->setTimezone($timezone);
+                $updated[$competition_id] = [
+                    'date' => (new \DateTimeImmutable('@' . $timestamp))->setTimezone($timezone),
+                    'username' => (string) ($row['username'] ?? ''),
+                ];
             }
         }
         $this->db->sql_freeresult($res);

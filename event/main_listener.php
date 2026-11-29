@@ -1165,7 +1165,7 @@ class main_listener implements EventSubscriberInterface
                 $table = [
                     'NAME' => $this->e($comp['title']),
                     'UPDATED' => $updated !== null
-                        ? $this->e($this->language->lang('OSL_COMPETITION_UPDATED', $updated->format('d.m.Y'), $updated->format('H:i')))
+                        ? $this->e($this->language->lang('OSL_COMPETITION_UPDATED', $updated['date']->format('d.m.Y'), $updated['date']->format('H:i'), $updated['username'] !== '' ? $updated['username'] : $this->language->lang('OSL_UNKNOWN_RESULT_USER')))
                         : '',
                     'HAS_TENX' => $this->manager->competition_has_tenx($comp),
                     'HAS_STANDINGS' => !empty($this->cached_standings[$topic_id][$comp_id]),
