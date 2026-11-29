@@ -315,6 +315,10 @@
     white-space: pre-wrap;
     tab-size: 4;
 }
+#osl-league-panel textarea#osl_declaration_text {
+    height: 90px;
+    min-height: 90px;
+}
 #osl-league-panel .osl-instructions-editor p { margin: 6px 0; }
 
 /* The instructions remain a placeholder, not editable/saved post content. */
