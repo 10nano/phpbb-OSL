@@ -975,7 +975,8 @@ class main_listener implements EventSubscriberInterface
             : '';
 
         // Defense in depth: never change stored results if a selected date is invalid or future.
-        $today = $this->format_date($this->osl_now());
+        $result_updated_at = $this->osl_now();
+        $today = $this->format_date($result_updated_at);
         foreach ($selected as $comp_id)
         {
             $date = $this->parse_date((string) ($dates[$comp_id] ?? ''), true);
@@ -985,6 +986,10 @@ class main_listener implements EventSubscriberInterface
             }
         }
 
+        // Keep a precise real save order, independent of phpBB post edits.
+        $real_saved_time = microtime(true);
+        $result_saved_at = (int) $real_saved_time;
+        $result_saved_usec = (int) (($real_saved_time - $result_saved_at) * 1000000);
         $this->db->sql_transaction('begin');
         foreach ($old as $comp_id => $row)
         {
@@ -1030,9 +1035,26 @@ class main_listener implements EventSubscriberInterface
                 'total_score' => round($total, 2),
                 'total_x' => $total_x,
             ];
-            if (isset($old[$comp_id]))
+            $previous = $old[$comp_id] ?? null;
+            // Compare actual sporting results, not the text of the phpBB post.
+            // JSON numbers may be stored as integers or floats; compare numerically.
+            if ($previous !== null
+                && (int) $previous['round_date'] === $date
+                && (int) $previous['round_index'] === $round
+                && (json_decode((string) $previous['scores_data'], true) ?? []) == $score_map
+                && (json_decode((string) $previous['x_scores_data'], true) ?? []) == $tenx_map)
             {
-                $this->db->sql_query('UPDATE ' . $this->results_table . ' SET ' . $this->db->sql_build_array('UPDATE', $sql_ary) . ' WHERE result_id = ' . (int) $old[$comp_id]['result_id']);
+                continue;
+            }
+            $sql_ary['result_updated_at'] = $result_updated_at;
+            $sql_ary['result_saved_at'] = $result_saved_at;
+            $sql_ary['result_saved_usec'] = $result_saved_usec;
+            $sql_ary['result_actor_id'] = (int) $this->user->data['user_id'];
+            // 1 = new result; 2 = existing result modified; 0 = unknown legacy history.
+            $sql_ary['result_change_kind'] = $previous === null ? 1 : 2;
+            if ($previous !== null)
+            {
+                $this->db->sql_query('UPDATE ' . $this->results_table . ' SET ' . $this->db->sql_build_array('UPDATE', $sql_ary) . ' WHERE result_id = ' . (int) $previous['result_id']);
             }
             else
             {
@@ -1165,7 +1187,7 @@ class main_listener implements EventSubscriberInterface
                 $table = [
                     'NAME' => $this->e($comp['title']),
                     'UPDATED' => $updated !== null
-                        ? $this->e($this->language->lang('OSL_COMPETITION_UPDATED', $updated['date']->format('d.m.Y'), $updated['date']->format('H:i'), $updated['username'] !== '' ? $updated['username'] : $this->language->lang('OSL_UNKNOWN_RESULT_USER')))
+                        ? $this->e($this->manager->format_competition_update($updated, $this->language))
                         : '',
                     'HAS_TENX' => $this->manager->competition_has_tenx($comp),
                     'HAS_STANDINGS' => !empty($this->cached_standings[$topic_id][$comp_id]),

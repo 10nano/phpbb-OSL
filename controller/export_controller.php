@@ -108,12 +108,7 @@ class export_controller
         $competition_suffixes = [];
         foreach ($competition_updates as $comp_id => $updated)
         {
-            $competition_suffixes[$comp_id] = ' – ' . $this->language->lang(
-                'OSL_COMPETITION_UPDATED',
-                $updated['date']->format('d.m.Y'),
-                $updated['date']->format('H:i'),
-                $updated['username'] !== '' ? $updated['username'] : $this->language->lang('OSL_UNKNOWN_RESULT_USER')
-            );
+            $competition_suffixes[$comp_id] = ' – ' . $this->manager->format_competition_update($updated, $this->language);
         }
         $report = $this->writer->build($league, $rounds, $standings, $labels, $competition_suffixes);
         try
