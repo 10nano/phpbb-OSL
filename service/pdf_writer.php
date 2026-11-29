@@ -406,7 +406,16 @@ class pdf_writer
                     {
                         --$headingSize;
                     }
-                    $out .= $this->text($margin, $pageH - 75.0, $this->report_title($competition, $headingWidth, $headingSize), $headingSize);
+                    $suffix = (string) ($competition['title_suffix'] ?? '');
+                    $title = $this->report_title(
+                        ['title' => $competition['title'], 'title_suffix' => ':'],
+                        $headingWidth - $this->text_width($suffix, $headingSize) - 1.0,
+                        $headingSize
+                    );
+                    // Fill and lightly stroke the title glyphs for bold without a second font.
+                    $boldTitle = $this->text($margin, $pageH - 75.0, $title, $headingSize);
+                    $out .= "q 0.1 G 0.35 w\n" . str_replace(' Tf ', ' Tf 2 Tr ', $boldTitle) . "Q\n";
+                    $out .= $this->text($margin + $this->text_width($title, $headingSize), $pageH - 75.0, $suffix, $headingSize);
                     $out .= $this->text($pageW - 160.0, $pageH - 47.0, date('Y-m-d'), 9);
 
                     // Only enlarge compact tables, anchored at the top left.
