@@ -5,7 +5,7 @@ namespace tennano\osl\service;
 /** Build league exports without changing scoring or adding Composer dependencies. */
 class export_writer
 {
-    public function build(array $league, array $rounds, array $standings, array $labels): array
+    public function build(array $league, array $rounds, array $standings, array $labels, array $competition_suffixes = []): array
     {
         $count = (int) $league['duration_months'];
         $best = (int) $league['best_rounds_count'];
@@ -66,7 +66,12 @@ class export_writer
                 }
                 $rows[] = $record;
             }
-            $report['competitions'][] = ['title' => (string) $comp['title'], 'columns' => $columns, 'rows' => $rows];
+            $report['competitions'][] = [
+                'title' => (string) $comp['title'],
+                'title_suffix' => (string) ($competition_suffixes[$compId] ?? ''),
+                'columns' => $columns,
+                'rows' => $rows,
+            ];
         }
         return $report;
     }
@@ -85,10 +90,10 @@ class export_writer
     public function csv(array $report): string
     {
         $out = "\xEF\xBB\xBF";
-        $out .= $this->csv_cell($report['title'] . ($report['title_suffix'] ?? '')) . "\r\n\r\n";
+        $out .= $this->csv_cell($report['title']) . "\r\n\r\n";
         foreach ($report['competitions'] as $comp)
         {
-            $out .= $this->csv_cell($comp['title']) . "\r\n";
+            $out .= $this->csv_cell($comp['title'] . ($comp['title_suffix'] ?? '')) . "\r\n";
             $headers = [];
             foreach ($comp['columns'] as $column) { $headers[] = $this->csv_cell($column['title']); }
             $out .= implode(';', $headers) . "\r\n";

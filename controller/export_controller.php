@@ -103,12 +103,19 @@ class export_controller
         ];
         $rounds = $this->manager->generate_rounds((int) $league['start_date'], (int) $league['duration_months']);
         $standings = $this->manager->get_league_standings($league);
-        $report = $this->writer->build($league, $rounds, $standings, $labels);
-        $updated = $this->manager->get_results_updated_at((int) $league['league_id']);
-        if ($updated !== null)
+        // Use exactly the same per-competition update data as the forum tables.
+        $competition_updates = $this->manager->get_competition_results_updated_at((int) $league['league_id']);
+        $competition_suffixes = [];
+        foreach ($competition_updates as $comp_id => $updated)
         {
-            $report['title_suffix'] = ' ' . $this->language->lang('OSL_EXPORT_RESULTS_UPDATED', $updated->format('d.m.Y'), $updated->format('H:i'));
+            $competition_suffixes[$comp_id] = ' – ' . $this->language->lang(
+                'OSL_COMPETITION_UPDATED',
+                $updated['date']->format('d.m.Y'),
+                $updated['date']->format('H:i'),
+                $updated['username'] !== '' ? $updated['username'] : $this->language->lang('OSL_UNKNOWN_RESULT_USER')
+            );
         }
+        $report = $this->writer->build($league, $rounds, $standings, $labels, $competition_suffixes);
         try
         {
             switch ($format)

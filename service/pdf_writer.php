@@ -169,7 +169,7 @@ class pdf_writer
         return implode('', array_slice($chars, 0, max(0, $max - 1))) . '…';
     }
 
-    /** Keep the update timestamp intact even when a long league title must be shortened. */
+    /** Keep the update timestamp and author intact when a long title must be shortened. */
     private function report_title(array $report, float $available, int $size): string
     {
         $title = (string) $report['title'];
@@ -398,7 +398,15 @@ class pdf_writer
                     $x = $margin;
                     $out = '';
                     $out .= $this->text($margin, $pageH - 52.0, $this->report_title($report, $pageW - 160.0 - $margin - 10.0, 17), 17);
-                    $out .= $this->text($margin, $pageH - 75.0, $this->abbreviate($competition['title'], 95), 13);
+                    // Repeat the competition heading, including the update metadata, on every page.
+                    $headingWidth = $pageW - 2.0 * $margin;
+                    $headingSize = 13;
+                    // Extremely long usernames must not cause the timestamp to run off the page.
+                    while ($headingSize > 1 && $this->text_width((string) ($competition['title_suffix'] ?? ''), $headingSize) > $headingWidth - 20.0)
+                    {
+                        --$headingSize;
+                    }
+                    $out .= $this->text($margin, $pageH - 75.0, $this->report_title($competition, $headingWidth, $headingSize), $headingSize);
                     $out .= $this->text($pageW - 160.0, $pageH - 47.0, date('Y-m-d'), 9);
 
                     // Only enlarge compact tables, anchored at the top left.
