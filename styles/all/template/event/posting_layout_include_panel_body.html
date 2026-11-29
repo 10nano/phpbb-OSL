@@ -51,7 +51,7 @@ var oslShowWarning = (function () {
 <!-- ENDIF -->
 
 <!-- IF S_OSL_CAN_CREATE_LEAGUE -->
-<div class="panel bg3" id="osl-league-panel" data-lock-warning="{L_OSL_FIELD_LOCK_WARNING}">
+<div class="panel bg3" id="osl-league-panel" data-lock-warning="{L_OSL_FIELD_LOCK_WARNING}" data-series-lock-warning="{L_OSL_SERIES_LOCK_WARNING}">
     <div class="inner">
         <fieldset class="fields2">
             <input type="hidden" name="osl_form_league" value="1" />
@@ -399,6 +399,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     function showLockHint(button) {
         activeHint = button;
+        lockHint.textContent = button.dataset.lockWarning;
         lockHint.hidden = false;
         var rect = button.getBoundingClientRect();
         var left = Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - lockHint.offsetWidth - 8));
@@ -409,7 +410,7 @@ document.addEventListener('DOMContentLoaded', function () {
         lockHint.style.left = left + 'px';
         lockHint.style.top = top + 'px';
     }
-    function addLockWarning(input) {
+    function addLockWarning(input, message) {
         if (!input || input.disabled || input.readOnly || input.dataset.oslLockHint) { return; }
         input.dataset.oslLockHint = '1';
         var target = input.type === 'checkbox' && input.closest('label') ? input.closest('label') : input;
@@ -422,7 +423,8 @@ document.addEventListener('DOMContentLoaded', function () {
         button.tabIndex = 0;
         button.className = 'osl-lock-hint';
         button.textContent = '!';
-        button.setAttribute('aria-label', lockHint.textContent);
+        button.dataset.lockWarning = message || leaguePanel.dataset.lockWarning;
+        button.setAttribute('aria-label', button.dataset.lockWarning);
         button.setAttribute('aria-describedby', lockHint.id);
         wrapper.appendChild(button);
         button.addEventListener('mouseenter', function () { showLockHint(button); });
@@ -441,7 +443,9 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
     function addSeriesLockWarnings(root) {
-        root.querySelectorAll('.osl-field-row input:not([type="hidden"])').forEach(addLockWarning);
+        root.querySelectorAll('.osl-field-row .osl-tenx-toggle').forEach(function (input) {
+            addLockWarning(input, leaguePanel.dataset.seriesLockWarning);
+        });
     }
     ['osl_start_date', 'osl_duration_months', 'osl_groups_enabled'].forEach(function (id) {
         addLockWarning(document.getElementById(id));

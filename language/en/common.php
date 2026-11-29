@@ -124,6 +124,7 @@ $lang = array_merge($lang, [
     'OSL_ADD_COMPETITION' => '+ Add discipline',
     'OSL_REMOVE_COMPETITION' => 'Remove discipline',
     'OSL_REMOVE_FIELD' => 'Remove series',
+    'OSL_SERIES_LOCK_WARNING' => 'Once the league is saved using [Submit], these five fields can no longer be changed',
     'OSL_FIELD_LOCK_WARNING' => 'Once the league is saved using [Submit], this field can no longer be changed.',
     'OSL_LEAGUE_LOCK_NOTICE' => 'The start month, duration and Group option are locked once the league is saved.',
     'OSL_COMPETITION_LOCK_NOTICE' => 'The scoring definition of this saved discipline is locked. Only its name can be changed.',
