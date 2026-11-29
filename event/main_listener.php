@@ -64,6 +64,7 @@ class main_listener implements EventSubscriberInterface
             'core.viewtopic_modify_post_data' => 'viewtopic_preload_league_data',
             'core.viewtopic_modify_post_row' => 'viewtopic_modify_post_row',
             'core.viewtopic_modify_post_action_conditions' => 'allow_league_author_edit',
+            'core.posting_modify_cannot_edit_conditions' => 'allow_league_author_posting_edit',
         ];
     }
 
@@ -87,13 +88,51 @@ class main_listener implements EventSubscriberInterface
         }
     }
 
+    /** The opt-in exception applies only to other users' existing league results. */
+    protected function can_edit_league_result(array $post, array $league): bool
+    {
+        $user_id = (int) $this->user->data['user_id'];
+        $forum_id = (int) ($post['forum_id'] ?? 0);
+        $post_id = (int) ($post['post_id'] ?? 0);
+        if ($user_id <= ANONYMOUS
+            || empty($league['author_edit_results'])
+            || $user_id !== (int) $league['league_author_id']
+            || $user_id === (int) ($post['poster_id'] ?? 0)
+            || $forum_id <= 0 || $post_id <= 0
+            || !$this->auth->acl_get('f_read', $forum_id)
+            || !$this->auth->acl_get('f_edit', $forum_id)
+            || (int) ($post['post_visibility'] ?? 0) !== ITEM_APPROVED)
+        {
+            return false;
+        }
+        foreach ($this->result_by_post($post_id) as $result)
+        {
+            if ((int) $result['league_id'] === (int) $league['league_id'])
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public function allow_league_author_edit($event)
     {
         $row = $event['row'];
         $league = $this->get_cached_league((int) $row['topic_id']);
-        if ($league && (int) $this->user->data['user_id'] === (int) $league['league_author_id'])
+        if ($league && $this->can_edit_league_result($row, $league))
         {
-            $event['force_edit_allowed'] = true;
+            // Relax only the ownership check; phpBB's other restrictions remain.
+            $event['s_cannot_edit'] = false;
+        }
+    }
+
+    public function allow_league_author_posting_edit($event)
+    {
+        $row = $event['post_data'];
+        $league = $this->get_cached_league((int) ($row['topic_id'] ?? 0));
+        if ($league && $this->can_edit_league_result($row, $league))
+        {
+            $event['s_cannot_edit'] = false;
         }
     }
 
@@ -400,6 +439,9 @@ class main_listener implements EventSubscriberInterface
                 'OSL_INSTRUCTIONS_ENABLED' => $this->request->is_set_post('osl_form_league')
                     ? $this->request->is_set_post('osl_instructions_enabled')
                     : ($league ? $this->reply_instructions_enabled($league) : false),
+                'OSL_AUTHOR_EDIT_RESULTS' => $this->request->is_set_post('osl_form_league')
+                    ? $this->request->is_set_post('osl_author_edit_results')
+                    : !empty($league['author_edit_results']),
                 'OSL_INSTRUCTIONS_TEXT' => $this->e($this->request->is_set_post('osl_form_league')
                     ? $this->request->untrimmed_variable('osl_reply_instructions', '', true)
                     : ($league['reply_instructions'] ?? '')),
@@ -448,7 +490,7 @@ class main_listener implements EventSubscriberInterface
         }
         $can_edit_others = $this->auth->acl_get('m_edit', $forum_id)
             || $this->auth->acl_get('a_')
-            || (int) $league['league_author_id'] === (int) $this->user->data['user_id'];
+            || $this->can_edit_league_result($data, $league);
         $is_own = $mode !== 'edit' || (int) ($data['poster_id'] ?? 0) === (int) $this->user->data['user_id'];
         if (!$can_edit_others && !$is_own)
         {
@@ -915,6 +957,7 @@ class main_listener implements EventSubscriberInterface
                     ? $this->request->untrimmed_variable('osl_reply_instructions', '', true)
                     : (string) ($league['reply_instructions'] ?? ''),
                 'reply_instructions_enabled' => $this->request->is_set_post('osl_instructions_enabled') ? 1 : 0,
+                'author_edit_results' => $this->request->is_set_post('osl_author_edit_results') ? 1 : 0,
             ];
             $this->db->sql_transaction('begin');
             if ($league)

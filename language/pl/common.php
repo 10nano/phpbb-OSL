@@ -17,6 +17,7 @@ $lang = array_merge($lang, [
     'OSL_POST_RESULT_SCORE' => 'wynik',
     'OSL_POST_VIEW_STANDINGS' => 'Zobacz aktualną Tabelę Wyników',
     'OSL_REPLY_INSTRUCTIONS_ENABLE' => 'Dołącz instrukcję dla zgłaszających wyniki',
+    'OSL_AUTHOR_EDIT_RESULTS' => 'Mogę zmieniać wyniki innych',
     'OSL_REPLY_INSTRUCTIONS_LABEL' => 'Komentarz lub instrukcja',
     'OSL_REPLY_INSTRUCTIONS_HELP' => 'Tekst będzie widoczny na czerwono w pustym edytorze odpowiedzi. Zniknie po rozpoczęciu pisania i nie zostanie zapisany w poście. Wyłączenie opcji ukrywa instrukcję, ale zachowuje jej treść do ponownego włączenia.',
     'OSL_ERR_REPLY_INSTRUCTIONS_LENGTH' => 'Instrukcja może mieć maksymalnie 10000 znaków.',

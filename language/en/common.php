@@ -17,6 +17,7 @@ $lang = array_merge($lang, [
     'OSL_POST_RESULT_SCORE' => 'result',
     'OSL_POST_VIEW_STANDINGS' => 'View the current Standings Table',
     'OSL_REPLY_INSTRUCTIONS_ENABLE' => 'Include instructions for result submissions',
+    'OSL_AUTHOR_EDIT_RESULTS' => 'I can edit other users’ results',
     'OSL_REPLY_INSTRUCTIONS_LABEL' => 'Comment or instructions',
     'OSL_REPLY_INSTRUCTIONS_HELP' => 'Shown in red in an empty reply editor. Disappears when typing begins and is never saved in the post. Disabling the option hides the instructions but retains their text for later.',
     'OSL_ERR_REPLY_INSTRUCTIONS_LENGTH' => 'Instructions must be at most 10000 characters.',
