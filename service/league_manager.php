@@ -115,33 +115,38 @@ class league_manager
         return $league;
     }
 
-    /** Latest saved OSL time; old results without an OSL timestamp fall back to phpBB post dates. */
-    public function get_results_updated_at(int $league_id): ?\DateTimeImmutable
+    /**
+     * Sort by real save time, but display the OSL clock value recorded at that save.
+     * Rows predating m9 fall back to the original phpBB creation/edit time for ordering.
+     */
+    protected function result_update_sql(int $league_id, bool $per_competition): string
     {
-        $sql = 'SELECT MAX(r.result_updated_at) AS latest_osl, MAX(CASE WHEN r.result_updated_at = 0 THEN p.post_time ELSE 0 END) AS latest_post, MAX(CASE WHEN r.result_updated_at = 0 THEN p.post_edit_time ELSE 0 END) AS latest_edit
+        return 'SELECT r.competition_id, r.post_id, r.result_id, u.username,
+                CASE WHEN r.result_updated_at > 0 THEN r.result_updated_at WHEN p.post_edit_time > p.post_time THEN p.post_edit_time ELSE p.post_time END AS updated_at,
+                CASE WHEN r.result_saved_at > 0 THEN r.result_saved_at WHEN p.post_edit_time > p.post_time THEN p.post_edit_time ELSE p.post_time END AS saved_at
             FROM ' . $this->results_table . ' r
             JOIN ' . POSTS_TABLE . ' p ON p.post_id = r.post_id
-            WHERE r.league_id = ' . $league_id;
-        $res = $this->db->sql_query($sql);
+            LEFT JOIN ' . USERS_TABLE . ' u ON u.user_id = r.user_id
+            WHERE r.league_id = ' . $league_id . '
+            ORDER BY ' . ($per_competition ? 'r.competition_id, ' : '') . 'saved_at DESC, r.result_saved_usec DESC, r.post_id DESC, r.result_id DESC';
+    }
+
+    /** OSL timestamp of the most recently saved result in the league. */
+    public function get_results_updated_at(int $league_id): ?\DateTimeImmutable
+    {
+        $res = $this->db->sql_query_limit($this->result_update_sql($league_id, false), 1);
         $row = $this->db->sql_fetchrow($res);
         $this->db->sql_freeresult($res);
-        $timestamp = max((int) ($row['latest_osl'] ?? 0), (int) ($row['latest_post'] ?? 0), (int) ($row['latest_edit'] ?? 0));
+        $timestamp = (int) ($row['updated_at'] ?? 0);
         return $timestamp > 0
             ? (new \DateTimeImmutable('@' . $timestamp))->setTimezone(new \DateTimeZone('Europe/Warsaw'))
             : null;
     }
 
-    /** Latest result timestamp and its author for each competition. */
+    /** OSL timestamp and author of the most recently saved result per competition. */
     public function get_competition_results_updated_at(int $league_id): array
     {
-        $sql = 'SELECT r.competition_id, r.post_id, r.result_id, u.username,
-                CASE WHEN r.result_updated_at > 0 THEN r.result_updated_at WHEN p.post_edit_time > p.post_time THEN p.post_edit_time ELSE p.post_time END AS updated_at
-            FROM ' . $this->results_table . ' r
-            JOIN ' . POSTS_TABLE . ' p ON p.post_id = r.post_id
-            LEFT JOIN ' . USERS_TABLE . ' u ON u.user_id = r.user_id
-            WHERE r.league_id = ' . $league_id . '
-            ORDER BY r.competition_id, updated_at DESC, r.post_id DESC, r.result_id DESC';
-        $res = $this->db->sql_query($sql);
+        $res = $this->db->sql_query($this->result_update_sql($league_id, true));
         $updated = [];
         $timezone = new \DateTimeZone('Europe/Warsaw');
         while ($row = $this->db->sql_fetchrow($res))

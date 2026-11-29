@@ -996,6 +996,10 @@ class main_listener implements EventSubscriberInterface
             }
         }
 
+        // The simulated clock may move backwards. Keep real save order separately.
+        $real_saved_time = microtime(true);
+        $result_saved_at = (int) $real_saved_time;
+        $result_saved_usec = (int) (($real_saved_time - $result_saved_at) * 1000000);
         $this->db->sql_transaction('begin');
         foreach ($old as $comp_id => $row)
         {
@@ -1036,6 +1040,8 @@ class main_listener implements EventSubscriberInterface
                 'shooter_group' => $group,
                 'round_date' => $date,
                 'result_updated_at' => $result_updated_at,
+                'result_saved_at' => $result_saved_at,
+                'result_saved_usec' => $result_saved_usec,
                 'round_index' => $round,
                 'scores_data' => json_encode($score_map, JSON_UNESCAPED_UNICODE),
                 'x_scores_data' => json_encode($tenx_map, JSON_UNESCAPED_UNICODE),
