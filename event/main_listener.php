@@ -150,6 +150,15 @@ class main_listener implements EventSubscriberInterface
             : $enabled === 1;
     }
 
+    /** Validate acceptance of exactly the declaration displayed to the participant. */
+    protected function declaration_accepted(array $league): bool
+    {
+        return $this->request->is_set_post('osl_declaration_accepted')
+            && $this->request->variable('osl_declaration_accepted', 0, false, \phpbb\request\request_interface::POST) === 1
+            && hash_equals(hash('sha256', (string) $league['declaration_text']),
+                $this->request->variable('osl_declaration_hash', '', false, \phpbb\request\request_interface::POST));
+    }
+
     protected function get_cached_league(int $topic_id): ?array
     {
         if (!array_key_exists($topic_id, $this->cached_leagues))
@@ -449,6 +458,13 @@ class main_listener implements EventSubscriberInterface
                 'OSL_INSTRUCTIONS_ENABLED' => $this->request->is_set_post('osl_form_league')
                     ? $this->request->is_set_post('osl_instructions_enabled')
                     : ($league ? $this->reply_instructions_enabled($league) : false),
+                'OSL_DECLARATION_ENABLED' => $this->request->is_set_post('osl_form_league')
+                    ? $this->request->is_set_post('osl_declaration_enabled')
+                    : !empty($league['declaration_enabled']),
+                'OSL_DECLARATION_CONFIG_TEXT' => $this->e($this->request->is_set_post('osl_form_league')
+                    ? $this->request->untrimmed_variable('osl_declaration_text', '', true)
+                    : ((string) ($league['declaration_text'] ?? '') !== ''
+                        ? $league['declaration_text'] : $this->language->lang('OSL_DECLARATION_EXAMPLE'))),
                 'OSL_AUTHOR_EDIT_RESULTS' => $this->request->is_set_post('osl_form_league')
                     ? $this->request->is_set_post('osl_author_edit_results')
                     : !empty($league['author_edit_results']),
@@ -544,7 +560,13 @@ class main_listener implements EventSubscriberInterface
         $group = !$league['groups_enabled'] ? '' : ($is_submitted
             ? $this->request->variable('osl_shooter_group', '', true)
             : $this->get_shooter_group((int) $league['league_id'], $shooter_id));
+        $own_result = $shooter_id === (int) $this->user->data['user_id'];
+        $require_declaration = $own_result && !empty($league['declaration_enabled']);
         $this->template->assign_vars([
+            'S_OSL_REQUIRE_DECLARATION' => $require_declaration,
+            'S_OSL_DECLARATION_ACCEPTED' => $require_declaration && $is_submitted && $this->declaration_accepted($league),
+            'OSL_DECLARATION_TEXT' => $this->e((string) ($league['declaration_text'] ?? '')),
+            'OSL_DECLARATION_HASH' => hash('sha256', (string) ($league['declaration_text'] ?? '')),
             'S_OSL_CAN_SUBMIT_RESULT' => true,
             'S_OSL_HAS_GROUPS' => (bool) $league['groups_enabled'],
             'OSL_SHOOTER_GROUP' => $this->e($group),
@@ -569,8 +591,9 @@ class main_listener implements EventSubscriberInterface
             $scores = $saved ? (json_decode($saved['scores_data'], true) ?: []) : [];
             $tenx_scores = $saved ? (json_decode($saved['x_scores_data'] ?? '', true) ?: []) : [];
             $editing_existing = $mode === 'edit' && $saved !== null;
-            $can_current = $current_round > 0 && empty($current_reported[$comp_id]);
-            $can_previous = $previous_round > 0 && empty($previous_reported[$comp_id]);
+            // Other users' results can be corrected, but never added on their behalf.
+            $can_current = $own_result && $current_round > 0 && empty($current_reported[$comp_id]);
+            $can_previous = $own_result && $previous_round > 0 && empty($previous_reported[$comp_id]);
             $show_previous = !$editing_existing && $previous_round > 0;
             $use_previous = $show_previous && ($is_submitted
                 ? !empty($posted_previous[$comp_id])
@@ -697,6 +720,15 @@ class main_listener implements EventSubscriberInterface
                 {
                     $errors[] = $this->language->lang('OSL_ERR_REPLY_INSTRUCTIONS_LENGTH');
                 }
+                $declaration = $this->request->untrimmed_variable('osl_declaration_text', '', true);
+                if ($this->request->is_set_post('osl_declaration_enabled') && trim($declaration) === '')
+                {
+                    $errors[] = $this->language->lang('OSL_ERR_DECLARATION_EMPTY');
+                }
+                if (utf8_strlen(html_entity_decode($declaration, ENT_QUOTES, 'UTF-8')) > 10000)
+                {
+                    $errors[] = $this->language->lang('OSL_ERR_DECLARATION_LENGTH');
+                }
                 $definitions = $this->posted_competitions();
                 if (!$definitions)
                 {
@@ -791,6 +823,18 @@ class main_listener implements EventSubscriberInterface
             $windows = $this->manager->get_submission_periods($league, $now);
             $saved_in_this_post = $mode === 'edit' ? $this->result_by_post($post_id) : [];
             $shooter_id = $mode === 'edit' ? (int) ($data['poster_id'] ?? 0) : (int) $this->user->data['user_id'];
+            $own_result = $shooter_id === (int) $this->user->data['user_id'];
+            // Existing selections can be absent when the declaration fieldset is
+            // disabled. Do not mistake that for a request to delete the results.
+            if ($own_result && !empty($league['declaration_enabled'])
+                && ($selected || $saved_in_this_post) && !$this->declaration_accepted($league))
+            {
+                $errors[] = $this->language->lang('OSL_ERR_DECLARATION_REQUIRED');
+            }
+            if (!$own_result && array_diff($selected, array_keys($saved_in_this_post)))
+            {
+                $errors[] = $this->language->lang('OSL_ERR_ADD_OTHER_RESULT');
+            }
             if ($selected && $league['groups_enabled'])
             {
                 $group = trim($this->request->variable('osl_shooter_group', '', true));
@@ -968,6 +1012,8 @@ class main_listener implements EventSubscriberInterface
                     : (string) ($league['reply_instructions'] ?? ''),
                 'reply_instructions_enabled' => $this->request->is_set_post('osl_instructions_enabled') ? 1 : 0,
                 'author_edit_results' => $this->request->is_set_post('osl_author_edit_results') ? 1 : 0,
+                'declaration_enabled' => $this->request->is_set_post('osl_declaration_enabled') ? 1 : 0,
+                'declaration_text' => $this->request->untrimmed_variable('osl_declaration_text', '', true),
             ];
             $this->db->sql_transaction('begin');
             if ($league)
@@ -1019,6 +1065,16 @@ class main_listener implements EventSubscriberInterface
         }
         $selected = $this->submitted_competition_ids();
         $old = $this->result_by_post($post_id);
+        $own_result = (int) $data['poster_id'] === (int) $this->user->data['user_id'];
+        if (!$own_result && array_diff($selected, array_keys($old)))
+        {
+            return;
+        }
+        if ($own_result && !empty($league['declaration_enabled'])
+            && ($selected || $old) && !$this->declaration_accepted($league))
+        {
+            return;
+        }
         $dates = $this->request->variable('osl_date', ['']);
         $scores = $this->request->variable('osl_score', [['']]);
         $tenx = $this->request->variable('osl_tenx', [['']]);
@@ -1098,6 +1154,16 @@ class main_listener implements EventSubscriberInterface
                 && (json_decode((string) $previous['x_scores_data'], true) ?? []) == $tenx_map)
             {
                 continue;
+            }
+            // Store a snapshot only when the participant submits/changes a result.
+            // A third-party correction never creates or replaces their declaration.
+            if ($own_result && !empty($league['declaration_enabled']))
+            {
+                $sql_ary['accepted_declaration'] = (string) $league['declaration_text'];
+            }
+            elseif ($previous === null)
+            {
+                $sql_ary['accepted_declaration'] = '';
             }
             $sql_ary['result_updated_at'] = $result_updated_at;
             $sql_ary['result_saved_at'] = $result_saved_at;
@@ -1302,12 +1368,21 @@ class main_listener implements EventSubscriberInterface
                 append_sid('viewtopic.php', 'p=' . (int) $topic['topic_first_post_id']) . '#osl-standings'
             );
             $post_row['osl_post_result_groups'] = [];
+            $post_row['osl_post_declarations'] = [];
+            $declarations = [];
             $group_indexes = [];
             foreach ($this->cached_post_results[$post_id] as $comp_id => $result)
             {
                 if (!isset($league['competitions'][$comp_id]))
                 {
                     continue;
+                }
+
+                $declaration = (string) ($result['accepted_declaration'] ?? '');
+                if ($declaration !== '' && !isset($declarations[$declaration]))
+                {
+                    $declarations[$declaration] = true;
+                    $post_row['osl_post_declarations'][] = ['TEXT' => $this->e($declaration)];
                 }
 
                 $round_index = (int) $result['round_index'];

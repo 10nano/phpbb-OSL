@@ -703,3 +703,47 @@ textarea#message.osl-reply-instructions-placeholder::-webkit-input-placeholder {
     bottom: -5px;
     transform: rotate(225deg);
 }
+
+/* Participant declaration: plain text, readable across phpBB styles. */
+#osl-result-panel .osl-declaration-choice,
+.osl-post-results .osl-declaration-choice {
+    display: flex !important;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 12px 0;
+    padding: 0 10px;
+    color: #2455ff !important;
+    font-weight: 700 !important;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+#osl-result-panel .osl-declaration-choice span,
+.osl-post-results .osl-declaration-choice span {
+    color: inherit !important;
+    font-weight: inherit !important;
+    white-space: pre-wrap;
+    min-width: 0;
+}
+#osl-result-panel .osl-declaration-checkbox,
+.osl-post-results .osl-declaration-checkbox {
+    accent-color: #2455ff;
+    width: 20px !important;
+    height: 20px !important;
+    flex: 0 0 20px;
+    margin: 0 !important;
+    outline: 2px solid #2455ff;
+    outline-offset: 1px;
+    border-radius: 3px;
+}
+.osl-post-results .osl-declaration-checkbox:disabled {
+    opacity: 1;
+}
+#osl-result-panel .osl-declaration-results {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    min-width: 0;
+}
+#osl-result-panel .osl-declaration-results:disabled {
+    opacity: 0.65;
+}
