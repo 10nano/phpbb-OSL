@@ -63,5 +63,6 @@ services:
             - '%tennano.osl.tables.results%'
             - '@tennano.osl.creator_permissions'
             - '@controller.helper'
+            - '%tennano.osl.tables.corrections%'
         tags:
             - { name: event.listener }

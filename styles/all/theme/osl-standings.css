@@ -818,3 +818,12 @@ textarea#message.osl-reply-instructions-placeholder::-webkit-input-placeholder {
     pointer-events: none;
 }
 .osl-field-lock-tooltip[hidden] { display: none !important; }
+
+/* Separate audit frame for each saved sporting correction. */
+.osl-post-results.osl-post-correction {
+    background: #fff5e5 !important;
+    border-color: #ad7831 !important;
+}
+.osl-post-results.osl-post-correction h4 {
+    color: #8b4500 !important;
+}

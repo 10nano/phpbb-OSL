@@ -102,3 +102,17 @@
     </div>
 </div>
 <!-- ENDIF -->
+
+<!-- BEGIN postrow.osl_post_corrections -->
+<div class="osl-post-results osl-post-correction">
+    <div class="osl-post-results-inner">
+        <h4>{postrow.osl_post_corrections.HEADING}</h4>
+        <p>{postrow.osl_post_corrections.DATE}</p>
+        <p>
+            <!-- BEGIN changes -->
+            {L_OSL_CORRECTION_CHANGED} {postrow.osl_post_corrections.changes.LABEL}: <strong>{postrow.osl_post_corrections.changes.BEFORE} → {postrow.osl_post_corrections.changes.AFTER}</strong><br />
+            <!-- END changes -->
+        </p>
+    </div>
+</div>
+<!-- END postrow.osl_post_corrections -->

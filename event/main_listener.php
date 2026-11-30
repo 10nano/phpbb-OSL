@@ -23,6 +23,8 @@ class main_listener implements EventSubscriberInterface
     protected $cached_rounds = [];
     protected $cached_standings = [];
     protected $cached_post_results = [];
+    protected $corrections_table;
+    protected $cached_post_corrections = [];
 
     public function __construct(
         \tennano\osl\service\league_manager $manager,
@@ -36,7 +38,8 @@ class main_listener implements EventSubscriberInterface
         string $competitions_table,
         string $results_table,
         \tennano\osl\service\creator_permissions $creator_permissions,
-        \phpbb\controller\helper $controller_helper
+        \phpbb\controller\helper $controller_helper,
+        string $corrections_table
     ) {
         $this->manager = $manager;
         $this->template = $template;
@@ -50,6 +53,7 @@ class main_listener implements EventSubscriberInterface
         $this->results_table = $results_table;
         $this->creator_permissions = $creator_permissions;
         $this->controller_helper = $controller_helper;
+        $this->corrections_table = $corrections_table;
     }
 
     public static function getSubscribedEvents()
@@ -1178,6 +1182,48 @@ class main_listener implements EventSubscriberInterface
         $event['error'] = $errors;
     }
 
+    /** Capture actual sporting changes, with the names and values at save time. */
+    protected function correction_changes(array $competition, array $previous, array $next): array
+    {
+        $changes = [];
+        $name = (string) $competition['title'];
+        $add = static function ($label, $before, $after) use (&$changes) {
+            $changes[] = ['label' => $label, 'before' => (string) $before, 'after' => (string) $after];
+        };
+        $precision = $this->competition_has_decimal_scores($competition) ? 1 : 0;
+        if ((float) $previous['total_score'] !== (float) $next['total_score'])
+        {
+            $add($name, number_format((float) $previous['total_score'], $precision, '.', ''),
+                number_format((float) $next['total_score'], $precision, '.', ''));
+        }
+        $old_scores = json_decode((string) $previous['scores_data'], true) ?: [];
+        $new_scores = json_decode((string) $next['scores_data'], true) ?: [];
+        $old_x = json_decode((string) $previous['x_scores_data'], true) ?: [];
+        $new_x = json_decode((string) $next['x_scores_data'], true) ?: [];
+        $multiple = count($competition['fields_schema']) > 1;
+        foreach ($competition['fields_schema'] as $index => $field)
+        {
+            $label = $name . ($multiple ? ' – ' . $field['name'] : '');
+            $digits = !empty($field['decimal_enabled']) ? 1 : 0;
+            if ($multiple && (float) ($old_scores[$index] ?? 0) !== (float) ($new_scores[$index] ?? 0))
+            {
+                $add($label, number_format((float) ($old_scores[$index] ?? 0), $digits, '.', ''),
+                    number_format((float) ($new_scores[$index] ?? 0), $digits, '.', ''));
+            }
+            if (!empty($field['ten_x_enabled']) && (int) ($old_x[$index] ?? 0) !== (int) ($new_x[$index] ?? 0))
+            {
+                $add($label . ' – 10X', (int) ($old_x[$index] ?? 0), (int) ($new_x[$index] ?? 0));
+            }
+        }
+        if ((int) $previous['round_date'] !== (int) $next['round_date'])
+        {
+            $changes[] = ['label' => $name, 'kind' => 'date',
+                'before' => $this->format_date((int) $previous['round_date']),
+                'after' => $this->format_date((int) $next['round_date'])];
+        }
+        return $changes;
+    }
+
     public function submit_post_save_data($event)
     {
         $mode = $event['mode'];
@@ -1298,6 +1344,7 @@ class main_listener implements EventSubscriberInterface
         $real_saved_time = microtime(true);
         $result_saved_at = (int) $real_saved_time;
         $result_saved_usec = (int) (($real_saved_time - $result_saved_at) * 1000000);
+        $correction_changes = [];
         $this->db->sql_transaction('begin');
         foreach ($old as $comp_id => $row)
         {
@@ -1372,12 +1419,27 @@ class main_listener implements EventSubscriberInterface
             $sql_ary['result_change_kind'] = $previous === null ? 1 : 2;
             if ($previous !== null)
             {
+                $correction_changes = array_merge($correction_changes,
+                    $this->correction_changes($league['competitions'][$comp_id], $previous, $sql_ary));
                 $this->db->sql_query('UPDATE ' . $this->results_table . ' SET ' . $this->db->sql_build_array('UPDATE', $sql_ary) . ' WHERE result_id = ' . (int) $previous['result_id']);
             }
             else
             {
                 $this->db->sql_query('INSERT INTO ' . $this->results_table . ' ' . $this->db->sql_build_array('INSERT', $sql_ary));
             }
+        }
+        if ($correction_changes)
+        {
+            $this->db->sql_query('INSERT INTO ' . $this->corrections_table . ' ' .
+                $this->db->sql_build_array('INSERT', [
+                    'league_id' => (int) $league['league_id'],
+                    'post_id' => $post_id,
+                    'actor_id' => (int) $this->user->data['user_id'],
+                    'actor_name' => (string) $this->user->data['username'],
+                    'own_result' => $own_result ? 1 : 0,
+                    'changed_at' => $result_updated_at,
+                    'changes_data' => json_encode($correction_changes, JSON_UNESCAPED_UNICODE),
+                ]));
         }
         // Changing the user's club affects all previous results in this league,
         // across all disciplines. It never splits their ranking or point totals.
@@ -1396,6 +1458,7 @@ class main_listener implements EventSubscriberInterface
         $ids = $event['post_ids'];
         if ($ids)
         {
+            $this->db->sql_query('DELETE FROM ' . $this->corrections_table . ' WHERE ' . $this->db->sql_in_set('post_id', $ids));
             $this->db->sql_query('DELETE FROM ' . $this->results_table . ' WHERE ' . $this->db->sql_in_set('post_id', $ids));
         }
     }
@@ -1418,6 +1481,7 @@ class main_listener implements EventSubscriberInterface
         {
             return;
         }
+        $this->db->sql_query('DELETE FROM ' . $this->corrections_table . ' WHERE ' . $this->db->sql_in_set('league_id', $league_ids));
         $this->db->sql_query('DELETE FROM ' . $this->results_table . ' WHERE ' . $this->db->sql_in_set('league_id', $league_ids));
         $this->db->sql_query('DELETE FROM ' . $this->competitions_table . ' WHERE ' . $this->db->sql_in_set('league_id', $league_ids));
         $this->db->sql_query('DELETE FROM ' . $this->leagues_table . ' WHERE ' . $this->db->sql_in_set('league_id', $league_ids));
@@ -1440,6 +1504,13 @@ class main_listener implements EventSubscriberInterface
             while ($row = $this->db->sql_fetchrow($res))
             {
                 $this->cached_post_results[(int) $row['post_id']][(int) $row['competition_id']] = $row;
+            }
+            $this->db->sql_freeresult($res);
+            $res = $this->db->sql_query('SELECT * FROM ' . $this->corrections_table . ' WHERE ' .
+                $this->db->sql_in_set('post_id', $ids) . ' ORDER BY correction_id ASC');
+            while ($row = $this->db->sql_fetchrow($res))
+            {
+                $this->cached_post_corrections[(int) $row['post_id']][] = $row;
             }
             $this->db->sql_freeresult($res);
         }
@@ -1637,6 +1708,36 @@ class main_listener implements EventSubscriberInterface
                 $post_row['U_OSL_STANDINGS'] = $this->e(
                     append_sid('viewtopic.php', 'p=' . (int) $topic['topic_first_post_id']) . '#osl-standings'
                 );
+            }
+        }
+        $post_row['osl_post_corrections'] = [];
+        foreach ($this->cached_post_corrections[$post_id] ?? [] as $correction)
+        {
+            $date = (new \DateTimeImmutable('@' . (int) $correction['changed_at']))
+                ->setTimezone(new \DateTimeZone('Europe/Warsaw'));
+            $entry = [
+                'HEADING' => $this->e(!empty($correction['own_result'])
+                    ? $this->language->lang('OSL_CORRECTION_OWN')
+                    : $this->language->lang('OSL_CORRECTION_OTHER', $correction['actor_name'])),
+                'DATE' => $this->e($this->language->lang('OSL_GROUP_POST_DATE', $date->format('d.m.Y'), $date->format('H:i'))),
+                'changes' => [],
+            ];
+            foreach (json_decode((string) $correction['changes_data'], true) ?: [] as $change)
+            {
+                $label = (string) $change['label'];
+                if (($change['kind'] ?? '') === 'date')
+                {
+                    $label .= ' – ' . $this->language->lang('OSL_POST_MATCH_DATE');
+                }
+                $entry['changes'][] = [
+                    'LABEL' => $this->e($label),
+                    'BEFORE' => $this->e($change['before']),
+                    'AFTER' => $this->e($change['after']),
+                ];
+            }
+            if ($entry['changes'])
+            {
+                $post_row['osl_post_corrections'][] = $entry;
             }
         }
         $event['post_row'] = $post_row;
