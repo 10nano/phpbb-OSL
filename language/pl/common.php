@@ -128,6 +128,7 @@ $lang = array_merge($lang, [
     'OSL_GROUP_OTHER_ADDED' => 'Użytkownik %1$s dodał grupę użytkownika %2$s: „%3$s”.',
     'OSL_GROUP_OTHER_CHANGED' => 'Użytkownik %1$s zmienił grupę użytkownika %2$s z „%3$s” na „%4$s”.',
     'OSL_GROUP_OTHER_REMOVED' => 'Użytkownik %1$s usunął grupę użytkownika %2$s: „%3$s”.',
+    'OSL_GROUP_NOTICE_HEADING' => 'Zmiana grupy',
     'OSL_GROUP_POST_ADDED' => 'Użytkownik %1$s dodał swoją grupę „%2$s”.',
     'OSL_GROUP_POST_CHANGED' => 'Użytkownik %1$s zmienił swoją grupę z „%2$s” na „%3$s”.',
     'OSL_GROUP_POST_REMOVED' => 'Użytkownik %1$s usunął swoją grupę „%2$s”.',
