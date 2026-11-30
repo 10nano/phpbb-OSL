@@ -780,14 +780,14 @@ class main_listener implements EventSubscriberInterface
         {
             $message = $this->language->lang('OSL_GROUP_POST_CHANGED', $name, $old_group, $new_group);
         }
-        $date = new \\DateTimeImmutable('@' . $this->osl_now());
-        $date = $date->setTimezone(new \\DateTimeZone('Europe/Warsaw'));
+        $date = new \DateTimeImmutable('@' . $this->osl_now());
+        $date = $date->setTimezone(new \DateTimeZone('Europe/Warsaw'));
         $parser = $event['message_parser'];
         if (!empty($parser->attachment_data))
         {
             return;
         }
-        $parser->message = $message . "\\n" . $this->language->lang('OSL_GROUP_POST_DATE', $date->format('d.m.Y'), $date->format('H:i'));
+        $parser->message = $message . "\n" . $this->language->lang('OSL_GROUP_POST_DATE', $date->format('d.m.Y'), $date->format('H:i'));
         $this->pending_group_change = ['league_id' => $league_id, 'user_id' => $user_id, 'group' => $group];
     }
 
