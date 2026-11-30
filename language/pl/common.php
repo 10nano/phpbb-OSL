@@ -158,6 +158,7 @@ $lang = array_merge($lang, [
     'OSL_CREATORS_EXPLAIN' => 'Administratorzy i moderatorzy mogą nadawać prawo tworzenia lig. Tylko użytkownicy wpisani tutaj mogą tworzyć ligi. Uprawnienie wymaga także zwykłego prawa do zakładania tematów i działa tylko w tym forum.',
     'OSL_CREATORS_ADD' => 'Przyznaj uprawnienie użytkownikowi',
     'OSL_CREATORS_GRANT' => 'Nadaj uprawnienie',
+    'OSL_CREATORS_ACTION' => 'Działanie',
     'OSL_CREATORS_ASSIGNED' => 'Użytkownicy z uprawnieniem w forum',
     'OSL_CREATORS_REVOKE' => 'Cofnij uprawnienie',
     'OSL_CREATORS_EMPTY' => 'Brak indywidualnych przydziałów w tym forum.',

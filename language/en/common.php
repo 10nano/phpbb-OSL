@@ -158,6 +158,7 @@ $lang = array_merge($lang, [
     'OSL_CREATORS_EXPLAIN' => 'Administrators and moderators can grant permission to create leagues. Only users listed here can create leagues. Standard permission to create topics is also required, and this permission applies only to this forum.',
     'OSL_CREATORS_ADD' => 'Grant a user access',
     'OSL_CREATORS_GRANT' => 'Grant access',
+    'OSL_CREATORS_ACTION' => 'Action',
     'OSL_CREATORS_ASSIGNED' => 'Users with permission in forum',
     'OSL_CREATORS_REVOKE' => 'Revoke access',
     'OSL_CREATORS_EMPTY' => 'No local grants in this forum.',
