@@ -3,3 +3,4 @@ parameters:
     tennano.osl.tables.competitions: '%core.table_prefix%osl_competitions'
     tennano.osl.tables.results: '%core.table_prefix%osl_results'
     tennano.osl.tables.forum_creators: '%core.table_prefix%osl_forum_creators'
+    tennano.osl.tables.corrections: '%core.table_prefix%osl_corrections'
