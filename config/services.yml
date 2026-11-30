@@ -47,6 +47,7 @@ services:
             - '@auth'
             - '@user'
             - '@language'
+            - '@request'
 
     tennano.osl.listener:
         class: tennano\osl\event\main_listener

@@ -14,6 +14,7 @@ class export_controller
     private $auth;
     private $user;
     private $language;
+    private $request;
 
     public function __construct(
         \tennano\osl\service\league_manager $manager,
@@ -22,7 +23,8 @@ class export_controller
         \phpbb\db\driver\driver_interface $db,
         \phpbb\auth\auth $auth,
         \phpbb\user $user,
-        \phpbb\language\language $language
+        \phpbb\language\language $language,
+        \phpbb\request\request $request
     ) {
         $this->manager = $manager;
         $this->writer = $writer;
@@ -31,6 +33,7 @@ class export_controller
         $this->auth = $auth;
         $this->user = $user;
         $this->language = $language;
+        $this->request = $request;
     }
 
     public function download($topic_id, $format)
@@ -115,7 +118,15 @@ class export_controller
         {
             switch ($format)
             {
-                case 'pdf': $body = $this->pdf->pdf($report); break;
+                case 'pdf':
+                    $timestamp = \tennano\osl\service\test_clock::forum_time($this->request);
+                    if ($timestamp !== null)
+                    {
+                        $report['print_date'] = (new \DateTimeImmutable('@' . $timestamp))
+                            ->setTimezone(new \DateTimeZone('Europe/Warsaw'))->format('Y-m-d');
+                    }
+                    $body = $this->pdf->pdf($report);
+                    break;
                 default: $body = $this->writer->csv($report); break;
             }
         }
