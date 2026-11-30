@@ -416,6 +416,9 @@ textarea#message.osl-reply-instructions-placeholder::-webkit-input-placeholder {
     justify-content: center;
     margin: 24px 0 8px;
 }
+#osl-league-panel .osl-submit-row {
+    margin-top: 8px;
+}
 #osl-league-panel button.osl-submit-button,
 #osl-result-panel button.osl-submit-button {
     min-width: 130px;
