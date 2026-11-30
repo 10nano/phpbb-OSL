@@ -1660,6 +1660,23 @@ class main_listener implements EventSubscriberInterface
                 ];
             }
         }
+        elseif (!empty($post_row['MESSAGE']))
+        {
+            // Recognise the complete two-line notice, including notices created
+            // before this presentation was added. Ordinary replies stay unchanged.
+            $plain = html_entity_decode(strip_tags(preg_replace('~<br\s*/?>~i', "\n", $post_row['MESSAGE'])), ENT_QUOTES, 'UTF-8');
+            $plain = trim($plain);
+            if (preg_match('~\A(?:Użytkownik [^\r\n]+ (?:dodał|zmienił|usunął) (?:swoją grupę|grupę użytkownika) [^\r\n]+\.|User [^\r\n]+ (?:added|changed|removed) [^\r\n]+group[^\r\n]*\.)\s*\r?\n\s*(?:Dnia \d{2}\.\d{2}\.\d{4} o godz\.|On \d{2}\.\d{2}\.\d{4} at) \d{2}:\d{2}\.\z~u', $plain))
+            {
+                $post_row['S_OSL_GROUP_NOTICE'] = true;
+                $post_row['OSL_GROUP_NOTICE_LEAGUE'] = $this->e($league['title']);
+                $post_row['OSL_GROUP_NOTICE_TEXT'] = $post_row['MESSAGE'];
+                $post_row['MESSAGE'] = '';
+                $post_row['U_OSL_STANDINGS'] = $this->e(
+                    append_sid('viewtopic.php', 'p=' . (int) $topic['topic_first_post_id']) . '#osl-standings'
+                );
+            }
+        }
         $event['post_row'] = $post_row;
     }
 }
