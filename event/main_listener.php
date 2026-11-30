@@ -59,6 +59,7 @@ class main_listener implements EventSubscriberInterface
             'core.viewforum_modify_page_title' => 'viewforum_add_creator_management_link',
             'core.posting_modify_template_vars' => 'posting_modify_template_vars',
             'core.posting_modify_message_text' => 'prepare_group_change_post',
+            'core.posting_modify_submit_post_before' => 'submit_group_change_as_reply',
             'core.posting_modify_submission_errors' => 'posting_validate_submission',
             'core.modify_submit_post_data' => 'apply_forum_test_clock',
             'core.page_header_after' => 'display_forum_test_clock',
@@ -724,10 +725,9 @@ class main_listener implements EventSubscriberInterface
     public function prepare_group_change_post($event)
     {
         $this->pending_group_change = null;
-        if (!$event['submit'] || $event['mode'] !== 'reply'
+        if (!$event['submit'] || !in_array($event['mode'], ['reply', 'edit'], true)
             || !$this->request->is_set_post('osl_form_results')
             || !$this->request->is_set_post('osl_shooter_group')
-            || $this->submitted_competition_ids()
             || trim($this->request->variable('message', '', true)) !== ''
             || !$this->user->data['is_registered'])
         {
@@ -742,7 +742,65 @@ class main_listener implements EventSubscriberInterface
         {
             return;
         }
-        $user_id = (int) $this->user->data['user_id'];
+        $actor_id = (int) $this->user->data['user_id'];
+        $editing = $event['mode'] === 'edit';
+        $post = $event['post_data'];
+        $user_id = $editing ? (int) ($post['poster_id'] ?? 0) : $actor_id;
+        $selected = $this->submitted_competition_ids();
+        if ($editing)
+        {
+            $old = $this->result_by_post((int) $event['post_id']);
+            if (!$old || ($user_id !== $actor_id
+                && !$this->auth->acl_get('m_edit', $forum_id)
+                && !$this->auth->acl_get('a_')
+                && !$this->can_edit_league_result($post, $league)))
+            {
+                return;
+            }
+            foreach ($old as $row)
+            {
+                if ((int) $row['league_id'] !== (int) $league['league_id']
+                    || (int) $row['user_id'] !== $user_id)
+                {
+                    return;
+                }
+            }
+            // Disabled declaration fields are absent; never interpret that as deletion.
+            if ($selected || $user_id !== $actor_id || empty($league['declaration_enabled'])
+                || $this->declaration_accepted($league))
+            {
+                if (array_diff($selected, array_keys($old)) || array_diff(array_keys($old), $selected))
+                {
+                    return;
+                }
+                $dates = $this->request->variable('osl_date', ['']);
+                $scores = $this->request->variable('osl_score', [['']]);
+                $tenx = $this->request->variable('osl_tenx', [['']]);
+                foreach ($old as $id => $row)
+                {
+                    if ($this->parse_date((string) ($dates[$id] ?? ''), true) !== (int) $row['round_date'])
+                    {
+                        return;
+                    }
+                    foreach ($league['competitions'][$id]['fields_schema'] as $index => $field)
+                    {
+                        $value = str_replace(',', '.', trim((string) ($scores[$id][$index] ?? '')));
+                        $saved = json_decode($row['scores_data'], true);
+                        $saved_x = json_decode($row['x_scores_data'], true);
+                        if (!is_numeric($value) || (float) $value !== (float) ($saved[$index] ?? NAN)
+                            || (!empty($field['ten_x_enabled']) && (!ctype_digit((string) ($tenx[$id][$index] ?? '0'))
+                                || (int) ($tenx[$id][$index] ?? 0) !== (int) ($saved_x[$index] ?? 0))))
+                        {
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+        elseif ($selected)
+        {
+            return;
+        }
         $league_id = (int) $league['league_id'];
         $group = trim($this->request->variable('osl_shooter_group', '', true));
         $res = $this->db->sql_query_limit('SELECT shooter_group FROM ' . $this->results_table .
@@ -768,7 +826,20 @@ class main_listener implements EventSubscriberInterface
         $name = $plain($this->user->data['username']);
         $old_group = $plain($row['shooter_group']);
         $new_group = $plain($group);
-        if ($old_group === '')
+        if ($user_id !== $actor_id)
+        {
+            $sql = 'SELECT username FROM ' . USERS_TABLE . ' WHERE user_id = ' . $user_id;
+            $res = $this->db->sql_query($sql);
+            $target = $this->db->sql_fetchfield('username');
+            $this->db->sql_freeresult($res);
+            $target = $plain($target);
+            $message = $old_group === ''
+                ? $this->language->lang('OSL_GROUP_OTHER_ADDED', $name, $target, $new_group)
+                : ($new_group === ''
+                    ? $this->language->lang('OSL_GROUP_OTHER_REMOVED', $name, $target, $old_group)
+                    : $this->language->lang('OSL_GROUP_OTHER_CHANGED', $name, $target, $old_group, $new_group));
+        }
+        elseif ($old_group === '')
         {
             $message = $this->language->lang('OSL_GROUP_POST_ADDED', $name, $new_group);
         }
@@ -788,7 +859,36 @@ class main_listener implements EventSubscriberInterface
             return;
         }
         $parser->message = $message . "\n" . $this->language->lang('OSL_GROUP_POST_DATE', $date->format('d.m.Y'), $date->format('H:i'));
-        $this->pending_group_change = ['league_id' => $league_id, 'user_id' => $user_id, 'group' => $group];
+        $this->pending_group_change = ['league_id' => $league_id, 'user_id' => $user_id, 'group' => $group, 'editing' => $editing];
+    }
+
+    // Let phpBB publish the notice as a new reply, never overwrite the original result post.
+    public function submit_group_change_as_reply($event)
+    {
+        if ($event['mode'] !== 'edit' || empty($this->pending_group_change['editing']))
+        {
+            return;
+        }
+        $data = $event['data'];
+        $data['post_id'] = 0;
+        $data['poster_id'] = (int) $this->user->data['user_id'];
+        $data['poster_ip'] = $this->user->ip;
+        $data['post_edit_user'] = 0;
+        $data['post_edit_reason'] = '';
+        $data['post_edit_locked'] = 0;
+        $data['post_visibility'] = false;
+        $data['post_checksum'] = '';
+        $data['attachment_data'] = [];
+        $data['filename_data'] = [];
+        $data['notify'] = false;
+        $data['notify_set'] = 0;
+        $event['data'] = $data;
+        $event['mode'] = 'reply';
+        $event['post_id'] = 0;
+        $event['post_author_name'] = '';
+        $event['poll'] = [];
+        $event['update_message'] = true;
+        $event['update_subject'] = true;
     }
 
     public function posting_validate_submission($event)
@@ -798,6 +898,15 @@ class main_listener implements EventSubscriberInterface
             return;
         }
         $errors = $event['error'];
+        if ($this->pending_group_change !== null)
+        {
+            // Only a verified group-only change is exempt from result validation.
+            $empty_message_error = $this->language->lang('TOO_FEW_CHARS');
+            $event['error'] = array_values(array_filter($errors, static function ($error) use ($empty_message_error) {
+                return $error !== $empty_message_error;
+            }));
+            return;
+        }
         $mode = $event['mode'];
         $data = $event['post_data'];
         $topic_id = (int) ($event['topic_id'] ?? $data['topic_id'] ?? 0);
@@ -1182,7 +1291,7 @@ class main_listener implements EventSubscriberInterface
         }
         if ($mode === 'reply' && $this->pending_group_change !== null
             && $this->pending_group_change['league_id'] === (int) $league['league_id']
-            && $this->pending_group_change['user_id'] === (int) $data['poster_id'])
+            && (int) $data['poster_id'] === (int) $this->user->data['user_id'])
         {
             $change = $this->pending_group_change;
             $this->pending_group_change = null;
