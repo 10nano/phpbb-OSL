@@ -318,10 +318,10 @@ class league_manager
 
         usort($standings, static function ($a, $b) {
             // Best starts: points, then 10X. All starts: points, then 10X.
-            // Then highest single score, followed by fewer starts.
+            // Then highest single score, followed by more starts.
             foreach (['total_best', 'tenx_best', 'total_all', 'tenx_all', 'highest_single', 'starts'] as $key)
             {
-                $cmp = $key === 'starts' ? ($a[$key] <=> $b[$key]) : ($b[$key] <=> $a[$key]);
+                $cmp = $b[$key] <=> $a[$key];
                 if ($cmp !== 0)
                 {
                     return $cmp;

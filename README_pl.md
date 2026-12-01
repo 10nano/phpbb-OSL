@@ -32,7 +32,7 @@ Migracja inicjalizacyjna tworzy od razu pełny aktualny schemat OSL. **Ta wersja
 - Każdy uczestnik może mieć tylko **jeden wynik w danej konkurencji i rundzie (miesięcznym okresie ligi)**, niezależnie od grupy i posta.
 - Podana nazwa klubu/grupy jest przypisana uczestnikowi w danej lidze i automatycznie uzupełniana przy kolejnych zgłoszeniach. Jest opcjonalna (maksymalnie 100 znaków); można ją zmienić lub usunąć przy kolejnym zgłoszeniu albo podczas edycji istniejącego. Zmiany aktualizują również wcześniejsze wyniki tego uczestnika w tej samej lidze, bez dzielenia jego pozycji w klasyfikacji.
 - Edycja odpowiedzi pozwala poprawić zapisane wyniki. Odznaczenie konkurencji podczas edycji usuwa **wyłącznie wynik tej konkurencji z edytowanego posta**.
-- Pierwszy post wyświetla osobną tabelę klasyfikacji dla każdej konkurencji. Gdy włączono 10X, kolumna **Suma 10X** pokazuje liczbę wewnętrznych dziesiątek z najlepszych zaliczanych startów, a każda runda miesięczna ma osobne podkolumny **PTS** i **10X**. Miesiące bez wyniku mają w obu komórkach myślnik; zgłoszona runda z zerową liczbą wewnętrznych dziesiątek pokazuje `0`. O miejscu w klasyfikacji decydują kolejno suma punktów i suma 10X z najlepszych zaliczanych startów, następnie suma punktów i suma 10X ze wszystkich startów, najlepszy pojedynczy wynik oraz mniejsza liczba wszystkich startów. Gdy równe wyniki konkurują o ostatni zaliczany start, wybierany jest start z większą liczbą 10X. Odpowiedzi zawierające wyniki pokazują zgłoszone rezultaty wszystkich zaznaczonych konkurencji.
+- Pierwszy post wyświetla osobną tabelę klasyfikacji dla każdej konkurencji. Gdy włączono 10X, kolumna **Suma 10X** pokazuje liczbę wewnętrznych dziesiątek z najlepszych zaliczanych startów, a każda runda miesięczna ma osobne podkolumny **PTS** i **10X**. Miesiące bez wyniku mają w obu komórkach myślnik; zgłoszona runda z zerową liczbą wewnętrznych dziesiątek pokazuje `0`. O miejscu w klasyfikacji decydują kolejno suma punktów i suma 10X z najlepszych zaliczanych startów, następnie suma punktów i suma 10X ze wszystkich startów, najlepszy pojedynczy wynik oraz większa liczba wszystkich startów. Gdy równe wyniki konkurują o ostatni zaliczany start, wybierany jest start z większą liczbą 10X. Odpowiedzi zawierające wyniki pokazują zgłoszone rezultaty wszystkich zaznaczonych konkurencji.
 - Po zapisaniu wyników w konkurencji nie można zmieniać jej pól punktacji ani usunąć tej konkurencji. Nadal można poprawić jej nazwę. Po pojawieniu się wyników zablokowana jest także zmiana dat ligi i ustawienia widoczności kolumny Grupa. Uczestnicy wciąż mogą aktualizować nazwy swoich klubów/grup.
 - Wynik można wysłać bez wpisywania dodatkowej treści wiadomości; komentarz tekstowy pozostaje opcjonalny.
 
@@ -45,7 +45,7 @@ Migracja inicjalizacyjna tworzy od razu pełny aktualny schemat OSL. **Ta wersja
 |3 | Suma punktów ze wszystkich startów	        | Większa suma           |
 |4 | Suma 10X ze wszystkich startów	        | Większa liczba 10X     |
 |5 | Najlepszy pojedynczy wynik	                | Wyższy wynik           |
-|6 | Liczba wszystkich startów	                | Mniejsza liczba startów |
+|6 | Liczba wszystkich startów	                | Większa liczba startów |
 
 
 ## Struktura bazy danych
