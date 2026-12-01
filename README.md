@@ -35,7 +35,7 @@ A phpBB 3.3.x extension (`tennano/osl`) that manages shooting leagues within for
 - After a discipline has recorded results, its scoring fields cannot be modified and the discipline cannot be deleted. Its name may still be corrected. League dates and the Group column visibility setting are also locked once results exist. Participants can still update their club/group names.
 - A result submission may be sent without typing any additional message text; a written comment remains optional.
 
-## Standings &mdash; scoring
+## Standings &ndash; scoring
 
 | Priority | Criterion | Higher value wins |
 |:--------:|:----------|:------------------|
