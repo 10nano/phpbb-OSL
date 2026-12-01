@@ -31,7 +31,7 @@ A phpBB 3.3.x extension (`tennano/osl`) that manages shooting leagues within for
 - Each participant may have only **one result per discipline and round (the league's monthly period)**, regardless of group or post.
 - The submitted club/group name is associated with the participant in that league and is automatically filled in on subsequent submissions. It is optional (up to 100 characters) and can be changed or cleared in a later submission or while editing an existing one. Changes also update the participant's earlier results in the same league without splitting their standings entry.
 - Editing a reply allows saved scores to be corrected. Deselecting a discipline while editing removes **only that discipline's result from the edited post**.
-- The first post displays a separate standings table for each discipline. Where 10X is enabled, a **Total 10X** column shows the number of inner tens from the best counted starts, and each monthly round has separate **PTS** and **10X** subcolumns. Months without a result show a dash in both cells; a submitted round with zero inner tens shows `0`. Points determine ranking first, then 10X breaks ties ahead of the former criteria (total from all starts, average, and highest single result). When equal scores compete for the last counted start, the start with more 10X is selected. Replies containing results show the submitted results for all selected disciplines.
+- The first post displays a separate standings table for each discipline. Where 10X is enabled, a **Total 10X** column shows the number of inner tens from the best counted starts, and each monthly round has separate **PTS** and **10X** subcolumns. Months without a result show a dash in both cells; a submitted round with zero inner tens shows `0`. Ranking is determined by total points and then total 10X from the best counted starts, followed by total points and total 10X from all starts, average points, and the best single result. When equal scores compete for the last counted start, the start with more 10X is selected. Replies containing results show the submitted results for all selected disciplines.
 - After a discipline has recorded results, its scoring fields cannot be modified and the discipline cannot be deleted. Its name may still be corrected. League dates and the Group column visibility setting are also locked once results exist. Participants can still update their club/group names.
 - A result submission may be sent without typing any additional message text; a written comment remains optional.
 
@@ -42,8 +42,9 @@ A phpBB 3.3.x extension (`tennano/osl`) that manages shooting leagues within for
 |1 | Total points from the 8 best starts (8 of 12) | Higher total |
 |2 | Total 10X from those 8 best starts | More 10X |
 |3 | Total points from all starts | Higher total |
-|4 | Average points from all starts | Higher average |
-|5 | Best single result | Higher score |
+|4 | Total 10X from all starts | More 10X |
+|5 | Average points from all starts | Higher average |
+|6 | Best single result | Higher score |
 
 
 ## Database structure
