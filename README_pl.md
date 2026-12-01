@@ -35,6 +35,17 @@ Rozszerzenie do phpBB 3.3.x (`tennano/osl`), służące do prowadzenia lig strze
 - Po zapisaniu wyników w konkurencji nie można zmieniać jej pól punktacji ani usunąć tej konkurencji. Nadal można poprawić jej nazwę. Po pojawieniu się wyników zablokowana jest także zmiana dat ligi i ustawienia widoczności kolumny Grupa. Uczestnicy wciąż mogą aktualizować nazwy swoich klubów/grup.
 - Wynik można wysłać bez wpisywania dodatkowej treści wiadomości; komentarz tekstowy pozostaje opcjonalny.
 
+## Klasyfikacja &mdash; liczenie wyników
+
+|Priorytet | Kryterium	                              |Wygrywa           |
+|:--------:|:-----------------------------------------|:-----------------|
+|1 | Suma punktów 8 najlepszych startów (8z12)	| Większa suma           |
+|2 | Suma 10X z tych 8 najlepszych startów	| Większa liczba 10X     |
+|3 | Suma punktów ze wszystkich startów	        | Większa suma           |
+|4 | Średnia punktów ze wszystkich startów	| Wyższa średnia         |
+|5 | Najlepszy pojedynczy wynik	                | Wyższy wynik           |
+
+
 ## Struktura bazy danych
 
 Pierwsza migracja (`migrations/v10x/m1_initial_schema.php`) tworzy trzy tabele z prefiksem tabel phpBB:
