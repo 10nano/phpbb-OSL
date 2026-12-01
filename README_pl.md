@@ -36,7 +36,7 @@ Migracja inicjalizacyjna tworzy od razu pełny aktualny schemat OSL. **Ta wersja
 - Po zapisaniu wyników w konkurencji nie można zmieniać jej pól punktacji ani usunąć tej konkurencji. Nadal można poprawić jej nazwę. Po pojawieniu się wyników zablokowana jest także zmiana dat ligi i ustawienia widoczności kolumny Grupa. Uczestnicy wciąż mogą aktualizować nazwy swoich klubów/grup.
 - Wynik można wysłać bez wpisywania dodatkowej treści wiadomości; komentarz tekstowy pozostaje opcjonalny.
 
-## Klasyfikacja &mdash; liczenie wyników
+## Klasyfikacja &ndash; liczenie wyników
 
 |Priorytet | Kryterium	                              |Wygrywa           |
 |:--------:|:-----------------------------------------|:-----------------|
