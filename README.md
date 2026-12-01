@@ -1,19 +1,6 @@
 # OSL – Online Shooting League
 
-**Project version: 0.7.0-dev** (development release, prior to the first public release).
-
 A phpBB 3.3.x extension (`tennano/osl`) that manages shooting leagues within forum topics. Each league supports multiple independent disciplines, with separate result submissions and monthly standings.
-
-## Fresh installation (XAMPP)
-
-This **main-candidate** build is intended for a clean installation only. Its single, consolidated phpBB migration replaces the previous series of development migrations. **Do not replace the files of an existing OSL installation with this build without a separate, tested data-migration procedure.** Back up the phpBB database before removing any earlier installation.
-
-1. Make sure the target phpBB installation does not contain old OSL tables or active OSL migration records. Removing extension files alone does not remove its database records.
-2. Copy `tennano/osl/` from the installation archive to `C:\xampp\htdocs\<your-forum-directory>\ext\tennano\osl\`, keeping the directory structure. Alternatively, extract `tennano/` directly under the forum's `ext/` directory.
-3. In phpBB ACP open **Customise → Manage extensions** and enable **Online Shooting League**.
-4. Purge phpBB's cache (ACP → **General → Purge the cache**).
-
-The initial migration creates the complete current OSL schema. Existing development installations with data are **not** automatically upgraded or migrated by this build. Use an isolated test phpBB database for verification.
 
 ## Creating a league
 
@@ -47,20 +34,6 @@ The initial migration creates the complete current OSL schema. Existing developm
 |5 | Best single result | Higher score |
 |6 | Number of all starts | More starts |
 
-
-## Database structure
-
-A **single consolidated migration** (`migrations/v10x/m1_initial_schema.php`) creates four tables with the phpBB table prefix:
-
-- `osl_leagues`: league configuration, calendar rounds, extension days, group visibility, and reply instructions (including their enabled state);
-- `osl_competitions`: discipline names, display order, and JSON scoring-field definitions;
-- `osl_results`: result submission, post, participant, shooting date, score values and totals, per-series 10X counts (`x_scores_data`) and total 10X (`total_x`);
-- `osl_forum_creators`: initially empty per-forum league-creation assignments.
-
-The migration creates all unique and supporting indexes, including uniqueness constraints `(post_id, competition_id)` and `(league_id, competition_id, user_id, round_index)`. It **does not** add the obsolete global `u_create_shooting_league` permission.
-
-The optional Group feature uses `osl_leagues.groups_enabled` (JSON-encoded Boolean) and `osl_results.shooter_group`; standings are never separated by group. This consolidated migration is for **fresh installs**, not upgrades from previously deployed OSL migrations.
-
 ## Forum-specific league creation permissions
 
 **No user may create a league by default after installation**, including administrators and moderators. An administrator may grant or revoke permissions in any forum; a moderator may do so only in forums they moderate. Both may also grant permission to themselves.
@@ -75,35 +48,6 @@ The initial migration creates an empty forum-specific permissions table. No glob
 
 **Upgrading older OSL installations is not supported by this candidate.** If you have results to retain, do not overwrite or delete them: prepare and test a dedicated migration first.
 
-## Group / Club verification checklist
-
-1. Create a league with two disciplines and enable the optional Group column. Confirm that the Group column appears before Nickname in the standings.
-2. Submit a result without a group name, then another result in a different discipline. The group field should remain empty and the participant's points must not be split into multiple standings entries.
-3. Enter `Club A` on a later submission, save it, and reopen the form. The form and all discipline standings should now display `Club A`.
-4. Change the group to `Club B` in a subsequent submission or edit, then clear it. All earlier results for the participant should reflect the latest value.
-5. Create a separate league with the Group column disabled. Neither the form field nor the standings column should appear.
-
-## Post-installation verification checklist
-
-1. Create a league with rifle and pistol disciplines with different maximum scores.
-2. Submit a reply with only the rifle result; only the rifle standings should gain a new result.
-3. Submit another reply with a pistol result for the same month; it should be accepted.
-4. Try submitting a second rifle result for the same month, even with a different group; the duplicate should be rejected.
-5. In the next month, submit both disciplines in one reply using different dates.
-6. Edit a post with two results, deselect one discipline, and verify that the other result remains. The removed discipline should become available for a new submission.
-7. Check the standings order, best-round totals, overall totals, averages, number of starts, and tied ranks.
-8. Test a series with 10X (including zero, the maximum count, and an out-of-range count), two shooters tied on points but different on 10X, then another discipline with 10X disabled. Confirm that points are not doubled and that an existing result still edits correctly.
-9. Verify that league creation is unavailable to all users until a forum-specific grant has been made.
-
-## Testing notes
-
-Before release, run PHP syntax checks and the complete integration checklist on phpBB/XAMPP, including a fresh installation and data deletion/uninstallation test of the single migration.
-
-## License
-
-GPL-2.0-only. See `license.txt` for the full license text.
-
-
 ### Extended submission window
 
 League organizers can set **Extension days** (0–7, default 0) when creating a league.
@@ -116,7 +60,6 @@ and round is enforced regardless of when it is submitted. Existing results
 can be edited without opening new late submissions. The setting is locked
 after results have been recorded. The initial schema defines `extension_days` with a default of 0.
 
-
 ### Exporting complete league standings
 
 The first post of a league provides **PDF** and **CSV** download links beside
@@ -128,3 +71,8 @@ the league title. Each download contains all competitions:
 
 Exports use the same ranking service as the on-screen tables and require read
 permission to the parent forum. No database migration is needed.
+
+## License
+
+GPL-2.0-only. See `license.txt` for the full license text.
+
