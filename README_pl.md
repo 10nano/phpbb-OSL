@@ -36,6 +36,17 @@ Migracja inicjalizacyjna tworzy od razu pełny aktualny schemat OSL. **Ta wersja
 - Po zapisaniu wyników w konkurencji nie można zmieniać jej pól punktacji ani usunąć tej konkurencji. Nadal można poprawić jej nazwę. Po pojawieniu się wyników zablokowana jest także zmiana dat ligi i ustawienia widoczności kolumny Grupa. Uczestnicy wciąż mogą aktualizować nazwy swoich klubów/grup.
 - Wynik można wysłać bez wpisywania dodatkowej treści wiadomości; komentarz tekstowy pozostaje opcjonalny.
 
+## Klasyfikacja -- liczenie wyników
+
+|Priorytet | Kryterium	                              |Wygrywa           |
+|:--------:|:-----------------------------------------|:-----------------|
+|1 | Suma punktów 8 najlepszych startów (8z12)	| Większa suma           |
+|2 | Suma 10X z tych 8 najlepszych startów	| Większa liczba 10X     |
+|3 | Suma punktów ze wszystkich startów	        | Większa suma           |
+|4 | Średnia punktów ze wszystkich startów	| Wyższa średnia         |
+|5 | Najlepszy pojedynczy wynik	                | Wyższy wynik           |
+
+
 ## Struktura bazy danych
 
 **Jedna scalona migracja** (`migrations/v10x/m1_initial_schema.php`) tworzy cztery tabele z prefiksem phpBB:
