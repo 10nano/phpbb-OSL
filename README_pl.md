@@ -1,18 +1,6 @@
 # OSL – Internetowa Liga Strzelecka
 
-**Wersja projektu: 0.7.0-dev** (wersja rozwojowa, przed pierwszym publicznym wydaniem).
-
 Rozszerzenie do phpBB 3.3.x (`tennano/osl`), służące do prowadzenia lig strzeleckich w tematach forum. Każda liga może obejmować wiele niezależnych konkurencji, z osobnym zgłaszaniem wyników i miesięcznymi tabelami klasyfikacji.
-
-## Instalacja i aktualizacje (XAMPP)
-
-1. Jeśli OSL jest już zainstalowane i działa, **nie usuwaj jego danych ani tabel bazy danych**. Przed zastąpieniem plików wykonaj kopię zapasową katalogu rozszerzenia i bazy danych.
-2. Zamknij wszystkie otwarte sesje edycji na forum i wykonaj kopię zapasową katalogu `ext/tennano/osl`.
-3. Skopiuj katalog `tennano/osl/` z archiwum instalacyjnego do `C:\xampp\htdocs\<katalog-twojego-forum>\ext\tennano\osl\`, zachowując strukturę katalogów i w razie potrzeby nadpisując istniejące pliki. Alternatywnie rozpakuj katalog `tennano/` bezpośrednio do katalogu `ext/` forum.
-4. Przy nowej instalacji otwórz Panel administracyjny phpBB (ACP), przejdź do **Dostosuj → Zarządzanie rozszerzeniami** i włącz **Online Shooting League**. Jeśli aktualizujesz już włączone rozszerzenie, a wymagane są migracje, postępuj zgodnie z procedurą aktualizacji opisaną niżej w sekcji *Uprawnienia do tworzenia lig w poszczególnych forach*.
-5. Wyczyść pamięć podręczną phpBB w ACP (**Ogólne → Wyczyść pamięć podręczną**). Jeżeli stary, skompilowany szablon uniemożliwia dostęp do ACP, ręcznie usuń wygenerowane pliki pamięci podręcznej phpBB, zachowując `index.htm` i `.htaccess`.
-
-**Uwaga:** Aktualizacja do rund opartych na miesiącach kalendarzowych zmienia granice rund. Jeżeli masz ligi testowe z wynikami zapisanymi według poprzednich granic przypadających w środku miesiąca, wykonaj kopię zapasową danych i utwórz te ligi testowe ponownie, zanim sprawdzisz nowe tabele wyników. Stare wyniki zachowują swoje pierwotne wartości `round_index` i nie są automatycznie przypisywane do innych rund. Ta aktualizacja nie usuwa żadnych tabel ani rekordów bazy danych. Opcjonalną kolumnę Grupa można włączyć podczas tworzenia nowej ligi; po zapisaniu wyników w istniejącej lidze tego ustawienia nie można już zmienić.
 
 ## Tworzenie ligi
 
@@ -37,33 +25,15 @@ Rozszerzenie do phpBB 3.3.x (`tennano/osl`), służące do prowadzenia lig strze
 
 ## Klasyfikacja &ndash; liczenie wyników
 
-|Priorytet | Kryterium	                              |Wygrywa           |
-|:--------:|:-----------------------------------------|:-----------------|
-|1 | Suma punktów 8 najlepszych startów (8z12)	| Większa suma           |
-|2 | Suma 10X z tych 8 najlepszych startów	| Większa liczba 10X     |
-|3 | Suma punktów ze wszystkich startów	        | Większa suma           |
-|4 | Suma 10X ze wszystkich startów	        | Większa liczba 10X     |
-|5 | Najlepszy pojedynczy wynik	                | Wyższy wynik           |
+|Priorytet | Kryterium	   |Wygrywa           |
+|:--------:|:--------------|:-----------------|
+|1 | Suma punktów 8 najlepszych startów (8z12)| Większa suma        |
+|2 | Suma 10X z tych 8 najlepszych startów    | Większa liczba 10X  |
+|3 | Suma punktów ze wszystkich startów	      | Większa suma        |
+|4 | Suma 10X ze wszystkich startów	      | Większa liczba 10X  |
+|5 | Najlepszy pojedynczy wynik	              | Wyższy wynik        |
 |6 | Liczba wszystkich startów	                | Większa liczba startów |
 
-
-## Struktura bazy danych
-
-Pierwsza migracja (`migrations/v10x/m1_initial_schema.php`) tworzy trzy tabele z prefiksem tabel phpBB:
-
-- `osl_leagues`: konfiguracja ligi i parametry rund;
-- `osl_competitions`: nazwy konkurencji, kolejność wyświetlania oraz definicje pól punktacji;
-- `osl_results`: wynik danej konkurencji, post, data, punktacja i runda.
-
-Druga migracja (`migrations/v10x/m2_forum_creators.php`) dodaje:
-
-- `osl_forum_creators`: uprawnienia do tworzenia tematów lig w poszczególnych forach.
-
-Trzecia migracja (`migrations/v10x/m3_inner_tens.php`) rozszerza tabelę `osl_results` o `x_scores_data` (liczby 10X dla poszczególnych serii) i `total_x` (sumę 10X w danym starcie), zachowując dotychczasowe wyniki i ustawiając dla starych wpisów domyślną liczbę 10X równą zeru.
-
-Unikalne indeksy tabeli `osl_results` wymuszają unikalność zestawów (`post_id`, `competition_id`) oraz (`league_id`, `competition_id`, `user_id`, `round_index`).
-
-Opcjonalna funkcja grup korzysta z istniejących kolumn `osl_leagues.groups_enabled` (dla nowych lig wartość logiczna zakodowana jako JSON) i `osl_results.shooter_group`. Starsze ligi z niepustą listą wcześniej zdefiniowanych grup są interpretowane jako ligi z włączoną kolumną Grupa. Klasyfikacja nigdy nie jest dzielona według grup.
 
 ## Uprawnienia do tworzenia lig w poszczególnych forach
 
@@ -78,35 +48,6 @@ Opcjonalna funkcja grup korzysta z istniejących kolumn `osl_leagues.groups_enab
 Migracja `m2_forum_creators` tworzy początkowo pustą tabelę przypisań i usuwa przestarzałe globalne uprawnienie `u_create_shooting_league`, które wcześniej pozwalało administratorom i moderatorom globalnym tworzyć ligi. W aktualnym kodzie administratorzy i moderatorzy nie mogą omijać wymogu indywidualnego przypisania uprawnienia dla forum. Istniejące ligi i wyniki nie są zmieniane.
 
 **Aktualizacja ze starszej wersji OSL:** Wykonaj kopię zapasową bazy danych i katalogu rozszerzenia. Wyłącz OSL w ACP **bez usuwania jego danych**, zastąp pliki, a następnie ponownie włącz rozszerzenie, aby phpBB wykonał ewentualne oczekujące migracje. Na koniec wyczyść pamięć podręczną phpBB. Nie edytuj wcześniej wykonanej migracji `m1_initial_schema.php` ani nie usuwaj danych lig.
-
-## Lista kontrolna funkcji Grupa / Klub
-
-1. Utwórz ligę z dwiema konkurencjami i włącz opcjonalną kolumnę Grupa. Sprawdź, czy w tabeli klasyfikacji kolumna Grupa znajduje się przed kolumną Nick.
-2. Zgłoś wynik bez nazwy grupy, a potem drugi wynik w innej konkurencji. Pole grupy powinno pozostać puste, a punkty uczestnika nie mogą zostać rozdzielone na kilka pozycji w klasyfikacji.
-3. Wpisz `Club A` przy kolejnym zgłoszeniu, zapisz je i ponownie otwórz formularz. Formularz i tabele wszystkich konkurencji powinny teraz pokazywać `Club A`.
-4. Przy kolejnym zgłoszeniu lub edycji zmień grupę na `Club B`, a następnie wyczyść jej nazwę. Wszystkie wcześniejsze wyniki uczestnika powinny odzwierciedlać ostatnio podaną wartość.
-5. Utwórz osobną ligę z wyłączoną kolumną Grupa. Ani pole formularza, ani kolumna tabeli wyników nie powinny się pojawić.
-
-## Lista kontrolna po instalacji
-
-1. Utwórz ligę z konkurencjami karabinową i pistoletową o różnych maksymalnych wynikach.
-2. Wyślij odpowiedź zawierającą tylko wynik karabinowy; nowy wynik powinien pojawić się wyłącznie w tabeli karabinu.
-3. Wyślij kolejną odpowiedź z wynikiem pistoletowym za ten sam miesiąc; zgłoszenie powinno zostać zaakceptowane.
-4. Spróbuj zgłosić drugi wynik karabinowy za ten sam miesiąc, nawet z inną grupą; duplikat powinien zostać odrzucony.
-5. W kolejnym miesiącu zgłoś obie konkurencje w jednej odpowiedzi, używając różnych dat.
-6. Edytuj post z dwoma wynikami, odznacz jedną konkurencję i sprawdź, czy drugi wynik pozostaje. Usuniętą konkurencję powinno być można ponownie zgłosić.
-7. Sprawdź kolejność w klasyfikacji, sumy najlepszych rund, sumy wszystkich punktów, średnie, liczbę startów i miejsca ex aequo.
-8. Przetestuj serię z 10X (w tym zero, maksymalną liczbę oraz wartość spoza zakresu), dwóch strzelców z taką samą liczbą punktów, lecz różną liczbą 10X, a następnie inną konkurencję z wyłączonym 10X. Potwierdź, że punkty nie są podwajane i że nadal można prawidłowo edytować istniejący wynik.
-9. Sprawdź, czy tworzenie lig jest niedostępne dla wszystkich użytkowników, dopóki nie zostanie przyznane uprawnienie dla konkretnego forum.
-
-## Uwagi dotyczące testów
-
-Pliki PHP przeszły kontrolę składni; nadal konieczne są pełne testy integracyjne zaktualizowanej wersji w środowisku phpBB/XAMPP. W przypadku instalacji na nowym forum przeprowadź powyższe testy integracyjne, w tym test świeżej instalacji wszystkich trzech migracji.
-
-## Licencja
-
-GPL-2.0-only. Pełny tekst licencji znajduje się w pliku `license.txt`.
-
 
 ### Rozszerzone okno zgłaszania wyników
 
@@ -133,3 +74,9 @@ Symulowany czas wpływa wyłącznie na logikę okresów zgłaszania wyników w O
 **Instalacja/aktualizacja:** Nowa migracja zachowująca dane rejestruje moduł ACP i ustawienia domyślnie wyłączonego zegara. W ACP wybierz **Dostosuj → Zarządzanie rozszerzeniami** i wyłącz OSL (**nie usuwaj** jego danych), skopiuj zaktualizowane pliki rozszerzenia, ponownie włącz OSL i wyczyść pamięć podręczną phpBB. Instalacja wymaga administratora z uprawnieniem `a_board`. Zachowaj tę funkcję w gałęzi Git `test-clock`, a nie w `main`.
 
 **Ostrzeżenie:** Zgłoszenia wysyłane podczas testów nadal tworzą rzeczywiste rekordy w lokalnej bazie danych. Korzystaj z osobnego forum testowego i osobnej bazy danych. Zegar jest celowo ograniczony do bezpośrednich żądań z localhost i powinien pozostawać wyłączony na każdej instalacji publicznie dostępnej.
+
+## Licencja
+
+GPL-2.0-only. Pełny tekst licencji znajduje się w pliku `license.txt`.
+
+
