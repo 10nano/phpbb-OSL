@@ -318,8 +318,8 @@ class league_manager
 
         usort($standings, static function ($a, $b) {
             // Best starts: points, then 10X. All starts: points, then 10X.
-            // Average and highest single score are the remaining tie-breakers.
-            foreach (['total_best', 'tenx_best', 'total_all', 'tenx_all', 'average', 'highest_single'] as $key)
+            // Then highest single score, followed by more starts.
+            foreach (['total_best', 'tenx_best', 'total_all', 'tenx_all', 'highest_single', 'starts'] as $key)
             {
                 $cmp = $b[$key] <=> $a[$key];
                 if ($cmp !== 0)
@@ -334,7 +334,7 @@ class league_manager
         $rank = 0;
         foreach ($standings as $pos => &$player)
         {
-            $signature = [$player['total_best'], $player['tenx_best'], $player['total_all'], $player['tenx_all'], $player['average'], $player['highest_single']];
+            $signature = [$player['total_best'], $player['tenx_best'], $player['total_all'], $player['tenx_all'], $player['highest_single'], $player['starts']];
             if ($prev === null || $signature !== $prev)
             {
                 $rank = $pos + 1;
