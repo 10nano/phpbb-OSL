@@ -36,6 +36,17 @@ The initial migration creates the complete current OSL schema. Existing developm
 - After a discipline has recorded results, its scoring fields cannot be modified and the discipline cannot be deleted. Its name may still be corrected. League dates and the Group column visibility setting are also locked once results exist. Participants can still update their club/group names.
 - A result submission may be sent without typing any additional message text; a written comment remains optional.
 
+## Standings &mdash; scoring
+
+| Priority | Criterion | Higher value wins |
+|:--------:|:----------|:------------------|
+|1 | Total points from the 8 best starts (8 of 12) | Higher total |
+|2 | Total 10X from those 8 best starts | More 10X |
+|3 | Total points from all starts | Higher total |
+|4 | Average points from all starts | Higher average |
+|5 | Best single result | Higher score |
+
+
 ## Database structure
 
 A **single consolidated migration** (`migrations/v10x/m1_initial_schema.php`) creates four tables with the phpBB table prefix:
