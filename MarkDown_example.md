@@ -93,19 +93,24 @@ phpbb-OSL-install/
   <br>
   <em>Rys. 1. Panel administracyjny phpBB</em>
 </p>
+
 #### Dwa obrazki obok siebie
 <p align="center">
   <img src="images/01-acp.png" width="45%">
   <img src="images/02-install.png" width="45%">
 </p>
+
 #### Obrazek powiększany po kliknięciu
 [![Panel ACP](images/01-acp.png)](images/01-acp.png)
+
 ### Tabele
 | Wersja     | Zegar testowy | Status |
-|------------|:-------------:|--------|
+|------------|:-------------:|-------:|
 | main       | Nie           | OK     |
 | test-clock | Tak           | OK     |
+
 Wyrównanie: :--- do lewej, :---: do środka, ---: do prawej.
+
 ### Rozwijane fragmenty dokumentacji
 <details>
 <summary>Rozwiązywanie problemów z instalacją</summary>
@@ -115,6 +120,7 @@ wyczyść pamięć podręczną phpBB.
 
 </details>
 Użytkownik klika nagłówek, aby rozwinąć dodatkową treść.
+
 ### Diagramy bez plików graficznych
 ```mermaid
 flowchart TD
