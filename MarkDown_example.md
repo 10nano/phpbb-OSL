@@ -68,7 +68,9 @@ GitHub obsługuje pięć typów wyróżnionych komunikatów. Poniżej składnia 
 
 
 ### Zamieszczanie grafiki
+
 Przechowuj zrzuty ekranu w katalogu images/ w gałęzi install. Stosuj ścieżki względne, aby odnośniki działały niezależnie od adresu repozytorium.
+
 phpbb-OSL-install/
   README_INSTALL.md
   README_INSTALL_pl.md
@@ -79,31 +81,42 @@ phpbb-OSL-install/
     02-install.png
     03-new-league.png
     04-results.png
+
 #### Zwykłe wstawienie obrazka
-![Panel administracyjny phpBB](images/01-acp.png)
+
+![Panel administracyjny phpBB](images/01_MD_example.png)
+
 #### Obrazek o określonej szerokości
-<img src="images/01-acp.png" width="600" alt="Panel ACP">
+
+<img src="images/01_MD_example.png" width="600" alt="Panel ACP">
+
 #### Obrazek wyśrodkowany
+
 <p align="center">
-  <img src="images/01-acp.png" width="600">
+  <img src="images/01_MD_example.png" width="600">
 </p>
+
 #### Obrazek z podpisem
+
 <p align="center">
-  <img src="images/01-acp.png" width="600">
+  <img src="images/01_MD_example.png" width="600">
   <br>
   <em>Rys. 1. Panel administracyjny phpBB</em>
 </p>
 
 #### Dwa obrazki obok siebie
+
 <p align="center">
-  <img src="images/01-acp.png" width="45%">
-  <img src="images/02-install.png" width="45%">
+  <img src="images/01_MD_example.png" width="45%">
+  <img src="images/01_MD_example.png" width="45%">
 </p>
 
 #### Obrazek powiększany po kliknięciu
-[![Panel ACP](images/01-acp.png)](images/01-acp.png)
+
+[![Panel ACP](images/01_MD_example.png)](images/01_MD_example.png)
 
 ### Tabele
+
 | Wersja     | Zegar testowy | Status |
 |------------|:-------------:|-------:|
 | main       | Nie           | OK     |
@@ -112,6 +125,7 @@ phpbb-OSL-install/
 Wyrównanie: :--- do lewej, :---: do środka, ---: do prawej.
 
 ### Rozwijane fragmenty dokumentacji
+
 <details>
 <summary>Rozwiązywanie problemów z instalacją</summary>
 
@@ -122,6 +136,7 @@ wyczyść pamięć podręczną phpBB.
 Użytkownik klika nagłówek, aby rozwinąć dodatkową treść.
 
 ### Diagramy bez plików graficznych
+
 ```mermaid
 flowchart TD
     A[Pobierz ZIP] --> B[Rozpakuj archiwum]
