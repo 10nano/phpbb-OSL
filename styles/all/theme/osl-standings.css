@@ -321,6 +321,45 @@
 }
 #osl-league-panel .osl-instructions-editor p { margin: 6px 0; }
 
+/* Match the editing and displayed typography of each plain-text notice.
+   Explicit metrics prevent the active phpBB style from changing indentation. */
+#osl-league-panel textarea#osl_reply_instructions,
+textarea#message.osl-reply-instructions-placeholder::placeholder {
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    font-style: normal !important;
+    line-height: 1.45 !important;
+    letter-spacing: normal !important;
+    word-spacing: normal !important;
+    text-transform: none !important;
+    text-indent: 0 !important;
+    text-align: left !important;
+    white-space: pre-wrap;
+    tab-size: 4;
+    overflow-wrap: anywhere;
+}
+#osl-league-panel textarea#osl_declaration_text,
+#osl-result-panel .osl-declaration-choice span,
+.osl-post-results .osl-declaration-choice span {
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    font-style: normal !important;
+    line-height: 1.45 !important;
+    letter-spacing: normal !important;
+    word-spacing: normal !important;
+    text-transform: none !important;
+    text-indent: 0 !important;
+    text-align: left !important;
+    white-space: pre-wrap;
+    tab-size: 4;
+    overflow-wrap: anywhere;
+}
+textarea#message.osl-reply-instructions-placeholder:placeholder-shown {
+    tab-size: 4;
+}
+
 /* The instructions remain a placeholder, not editable/saved post content. */
 textarea#message.osl-reply-instructions-placeholder::placeholder {
     color: #b00000 !important;
@@ -727,7 +766,6 @@ textarea#message.osl-reply-instructions-placeholder::-webkit-input-placeholder {
 #osl-result-panel .osl-declaration-choice span,
 .osl-post-results .osl-declaration-choice span {
     color: inherit !important;
-    font-weight: inherit !important;
     white-space: pre-wrap;
     min-width: 0;
 }
