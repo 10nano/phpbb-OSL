@@ -7,12 +7,12 @@ Rozszerzenie do phpBB 3.3.x (`tennano/osl`), służące do prowadzenia lig strze
 
 ## Instalacja i aktualizacje
 
-# Nowa instalacja
+### Nowa instalacja
 
 1. Przy nowej instalacji otwórz Panel administracyjny phpBB (ACP), przejdź do **Dostosuj → Zarządzanie rozszerzeniami** i włącz **Online Shooting League**. Jeśli aktualizujesz już włączone rozszerzenie, a wymagane są migracje, postępuj zgodnie z procedurą aktualizacji opisaną niżej w sekcji *Uprawnienia do tworzenia lig w poszczególnych forach*.
 1. Wyczyść pamięć podręczną phpBB w ACP (**Ogólne → Wyczyść pamięć podręczną**).
 
-# Aktualizacja (upgrade)
+### Aktualizacja (upgrade)
 
 1. Jeśli OSL jest już zainstalowane i działa, **nie usuwaj jego danych ani tabel bazy danych**. Przed zastąpieniem plików wykonaj kopię zapasową katalogu rozszerzenia i bazy danych.
 1. Zamknij wszystkie otwarte sesje edycji na forum i wykonaj kopię zapasową katalogu `ext/tennano/osl`.
