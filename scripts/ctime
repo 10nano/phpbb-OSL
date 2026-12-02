@@ -1,0 +1,121 @@
+
+#!/bin/bash
+
+set -e
+
+show_time() {
+    date '+%d-%m-%Y %H:%M:%S (%Z)'
+}
+
+if [[ $# -eq 0 ]]; then
+    show_time
+    exit 0
+fi
+
+if [[ $# -eq 1 ]]; then
+    case "$1" in
+        h|he|hel|help|--help)
+            cat <<'EOF'
+ctime    Show current time
+ctime DD-MM-YYYY HH:MM:SS  Set date and time
+
+ctime    +1h/-1h  Hour
+ctime    +1d/-1d  Day
+ctime    +1w/-1w  Week
+ctime    +1m/-1m  Month
+
+ctime real   Restore real time
+ctime help   Show help
+
+EOF
+            exit 0
+            ;;
+    esac
+fi
+
+if [[ $EUID -ne 0 ]]; then
+    echo "Run as root."
+    exit 1
+fi
+
+echo "It was: $(show_time)"
+
+if [[ $# -eq 1 && "$1" =~ ^(r|re|rea|real)$ ]]; then
+
+    if ! ntpd -n -q -p pool.ntp.org >/dev/null 2>&1; then
+        echo "ERROR: Cannot restore real time." >&2
+        exit 1
+    fi
+
+elif [[ $# -eq 1 && "$1" =~ ^([+-]?)([0-9]*)([dhmw])$ ]]; then
+
+    sign="${BASH_REMATCH[1]:-+}"
+    number="${BASH_REMATCH[2]:-1}"
+    unit="${BASH_REMATCH[3]}"
+
+    case "$unit" in
+        d) period="days" ;;
+        h) period="hours" ;;
+        m) period="months" ;;
+        w) period="weeks" ;;
+    esac
+
+    if [[ "$unit" == "m" ]]; then
+
+        day=$(date +%d)
+        clock=$(date +%H:%M:%S)
+
+        month=$(date -d "$(date +%Y-%m-01) ${sign}${number} months" +%Y-%m)
+        last_day=$(date -d "$month-01 +1 month -1 day" +%d)
+
+        if (( 10#$day > 10#$last_day )); then
+            day="$last_day"
+        fi
+
+        target=$(date -d "$month-$day $clock" +%s)
+
+    else
+
+        target=$(date -d "${sign}${number} ${period}" +%s)
+
+    fi
+
+    date -s "@$target" >/dev/null
+
+elif [[ "$*" =~ ^([0-9]{1,2})(-([0-9]{1,2}))?(-([0-9]{4}))?([[:space:]]+([0-9]{1,2})(:([0-9]{1,2}))?(:([0-9]{1,2}))?)?$ ]]; then
+
+    day="${BASH_REMATCH[1]}"
+    month="${BASH_REMATCH[3]}"
+    year="${BASH_REMATCH[5]}"
+    hour="${BASH_REMATCH[7]:-00}"
+    minute="${BASH_REMATCH[9]:-00}"
+    second="${BASH_REMATCH[11]:-00}"
+
+    current=$(date +%Y-%m)
+
+    month="${month:-${current:5:2}}"
+    year="${year:-${current:0:4}}"
+
+    printf -v datetime '%04d-%02d-%02d %02d:%02d:%02d' \
+        "$((10#$year))" \
+        "$((10#$month))" \
+        "$((10#$day))" \
+        "$((10#$hour))" \
+        "$((10#$minute))" \
+        "$((10#$second))"
+
+    if ! target=$(date -d "$datetime" +%s 2>/dev/null); then
+        echo "ERROR: Invalid date or time." >&2
+        exit 1
+    fi
+
+    date -s "@$target" >/dev/null
+
+else
+
+    echo "ERROR: Invalid argument. Use 'ctime h'." >&2
+    exit 1
+
+fi
+
+echo "It is:  $(show_time)"

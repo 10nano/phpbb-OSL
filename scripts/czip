@@ -1,0 +1,108 @@
+#!/bin/bash
+set -euo pipefail
+export LC_ALL=C
+fail(){ echo "BŁĄD: $*" >&2; exit 1; }
+confirm(){ local a; read -r -p "$* [t/N] " a || return 1; [[ ${a,,} =~ ^(t|tak|y|yes)$ ]]; }
+root=$(git rev-parse --show-toplevel); cd "$root"
+branch=$(git branch --show-current)
+install_dir=${OSL_INSTALL_DIR:-/root/phpbb-OSL-install}
+version_re='[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?'
+allowed='^$'
+work=$(mktemp -d); trap 'rm -rf -- "$work"' EXIT
+check_repo(){
+ local b=$1 pending=$2 local_head remote behind ahead record path commit merges
+ [[ $(git branch --show-current) == "$b" ]] || fail "Oczekiwano gałęzi $b."
+ git status --porcelain -z --untracked-files=all --no-renames > "$work/status"
+ while IFS= read -r -d '' record; do
+  path=${record:3}; [[ $path =~ $allowed && ! ${record:0:2} =~ U|AA|DD ]] || fail "Niedozwolona zmiana: $record"
+ done < "$work/status"
+ git fetch origin "+refs/heads/$b:refs/remotes/origin/$b"
+ local_head=$(git rev-parse HEAD); remote=$(git rev-parse "refs/remotes/origin/$b")
+ read -r behind ahead <<< "$(git rev-list --left-right --count "$remote...$local_head")"
+ (( behind == 0 )) || fail "Gałąź $b nieaktualna lub rozbieżna; wykonaj cget lub synchronizację ręczną."
+ if (( ahead > 0 )); then
+  [[ $pending == yes ]] || fail 'Istnieją niewysłane commity.'
+  merges=$(git rev-list --merges "$remote..$local_head"); [[ -z $merges ]] || fail 'Niewysłana historia zawiera merge.'
+  git rev-list "$remote..$local_head" > "$work/commits"
+  while IFS= read -r commit; do
+   git diff-tree --no-commit-id --name-only --no-renames -r -z "$commit" > "$work/paths"
+   while IFS= read -r -d '' path; do [[ $path =~ $allowed ]] || fail "Niedozwolony plik w niewysłanym commicie: $path"; done < "$work/paths"
+  done < "$work/commits"
+  echo "Niewysłane commity ZIP: $ahead"
+ fi
+}
+zip_manifest(){ python3 - "$1" <<'PY'
+import sys,zipfile,hashlib,json
+with zipfile.ZipFile(sys.argv[1]) as z:
+    entries=[(i.filename,hashlib.sha256(z.read(i)).hexdigest()) for i in z.infolist() if not i.is_dir()]
+    if not entries: raise ValueError('Puste archiwum')
+    print(json.dumps(sorted(entries),ensure_ascii=True))
+PY
+}
+new_zip(){
+ local dest=$1; shift
+ git archive --format=zip --output="$work/new.zip" "$@"
+ zip_manifest "$work/new.zip" > "$work/new.manifest"
+ if [[ -f $dest ]] && zip_manifest "$dest" > "$work/old.manifest" && cmp -s "$work/new.manifest" "$work/old.manifest"; then
+  echo "Bez zmian: $dest"; return
+ fi
+ mkdir -p -- "$(dirname "$dest")"
+ local tmp; tmp=$(mktemp "${dest}.XXXXXX"); if ! cp -- "$work/new.zip" "$tmp" || ! mv -f -- "$tmp" "$dest"; then rm -f -- "$tmp"; fail 'Nie zapisano ZIP.'; fi
+ echo "Utworzono: $dest"
+}
+remove_old(){
+ local current=$1 pattern=$2 f; local -a old=()
+ for f in "$zip_dir"/$pattern; do [[ -f $f && $f != "$current" ]] && old+=("$f"); done
+ if (( ${#old[@]} )); then printf 'Starsze pakiety:\n%s\n' "${old[@]}"; if confirm 'Czy usunąć te pakiety?'; then rm -- "${old[@]}"; fi; fi
+}
+save_packages(){
+ local b=$1 record remote local_head behind ahead; local -a paths=()
+ check_repo "$b" yes
+ while IFS= read -r -d '' record; do paths+=("${record:3}"); done < "$work/status"
+ if (( ${#paths[@]} )); then
+  git status --short
+  confirm 'Czy wykonać commit?' || { echo 'Pakiety pozostawiono lokalnie.'; return; }
+  git add -A -- "${paths[@]}"
+  git commit -m 'Aktualizacja pakietow ZIP OSL'
+ fi
+ check_repo "$b" yes
+ remote=$(git rev-parse "refs/remotes/origin/$b"); local_head=$(git rev-parse HEAD)
+ if [[ $remote == "$local_head" ]]; then echo 'Brak zmian do wysłania.'; return; fi
+ git log --oneline "$remote..$local_head"
+ if confirm 'Czy wykonać git push?'; then git push origin "$b"; else echo 'Commit pozostawiono lokalnie.'; fi
+}
+echo "OSL – generowanie ZIP; gałąź: $branch"
+case $branch in
+ install) ls -lh ZIP/*.zip 2>/dev/null || echo 'Brak pakietów ZIP.'; git status --short --branch; exit 0;;
+ documentation) allowed="^ZIP/OSL_DOC_(PL|EN)_main_${version_re}\.zip$"; check_repo "$branch" yes; git fetch origin "+refs/heads/main:refs/remotes/origin/main"; version=$(git show origin/main:composer.json | jq -er .version);;
+ main|test-clock) check_repo "$branch" no; version=$(git show HEAD:composer.json | jq -er .version);;
+ *) fail "Nieobsługiwana gałąź: $branch";;
+esac
+[[ $version =~ ^${version_re}$ ]] || fail 'Nieprawidłowy numer wersji.'
+echo "Wersja OSL: $version"
+if [[ $branch == documentation ]]; then
+ zip_dir=$root/ZIP
+ for lang in PL EN; do
+  dest=$zip_dir/OSL_DOC_${lang}_main_${version}.zip
+  new_zip "$dest" "HEAD:doc/$lang"
+  remove_old "$dest" "OSL_DOC_${lang}_main_*.zip"
+ done
+ save_packages documentation
+else
+ [[ -e $install_dir/.git ]] || fail "Brak repozytorium install: $install_dir"
+ cd "$install_dir"; allowed="^ZIP/OSL_${branch}_${version_re}\.zip$"; check_repo install yes
+ zip_dir=$(pwd -P)/ZIP
+ cd "$root"
+ git ls-tree -r --name-only -z HEAD > "$work/source"
+ paths=()
+ while IFS= read -r -d '' p; do
+  [[ ${p,,} =~ \.md$ || ${p,,} =~ (^|/)\.git || ${p,,} =~ ^(doc|docs|zip|tests)/ ]] || paths+=("$p")
+ done < "$work/source"
+ (( ${#paths[@]} )) || fail 'Brak plików do spakowania.'
+ dest=$zip_dir/OSL_${branch}_${version}.zip
+ new_zip "$dest" --prefix=tennano/osl/ HEAD -- "${paths[@]}"
+ cd "$install_dir"
+ remove_old "$dest" "OSL_${branch}_*.zip"
+ save_packages install
+fi
+echo 'czip – zakończono.'

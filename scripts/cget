@@ -1,0 +1,31 @@
+#!/bin/bash
+set -euo pipefail
+fail(){ echo "BŁĄD: $*" >&2; exit 1; }
+confirm(){ local a; read -r -p "$* [t/N] " a || return 1; [[ ${a,,} =~ ^(t|tak|y|yes)$ ]]; }
+[[ $(git rev-parse --is-inside-work-tree 2>/dev/null) == true ]] || fail 'To nie jest repozytorium Git.'
+branch=$(git branch --show-current); [[ -n $branch ]] || fail 'Detached HEAD.'
+state=$(git rev-parse --absolute-git-dir)/cget-state.json
+if [[ -f $state ]]; then
+ echo 'Istnieje zapis poprzedniego cget. Usunięcie oznacza rezygnację z cofnięcia; nie zmienia plików ani commitów.'
+ if confirm 'Czy usunąć zapis poprzedniego cget i zakończyć?'; then rm -- "$state"; echo 'Zapis usunięto. Uruchom cget ponownie.'; else echo 'Anulowano.'; fi
+ exit 0
+fi
+clean=$(git status --porcelain --untracked-files=all); [[ -z $clean ]] || fail 'Są lokalne zmiany lub nieśledzone pliki.'
+before=$(git rev-parse HEAD)
+echo "Bieżąca gałąź: $branch; źródło: origin/$branch"
+confirm "Czy pobrać zmiany do gałęzi '$branch'?" || { echo 'Anulowano.'; exit 0; }
+git fetch origin "refs/heads/$branch:refs/remotes/origin/$branch"
+target=$(git rev-parse "refs/remotes/origin/$branch")
+[[ $before != "$target" ]] || { echo 'Gałąź jest aktualna.'; exit 0; }
+git merge-base --is-ancestor "$before" "$target" || fail 'Historia rozeszła się. Nie wykonuję merge ani rebase.'
+[[ $(git rev-parse HEAD) == "$before" && $(git branch --show-current) == "$branch" ]] || fail 'HEAD lub gałąź zmieniły się.'
+clean=$(git status --porcelain --untracked-files=all); [[ -z $clean ]] || fail 'Pojawiły się lokalne zmiany.'
+# Zapis przed aktualizacją, aby awaria zapisu nie pozbawiła możliwości cofnięcia.
+tmp=$(mktemp "${state}.XXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+jq -n --arg branch "$branch" --arg before "$before" --arg after "$target" --arg saved_at "$(date -Iseconds)" '$ARGS.named' > "$tmp"
+mv -- "$tmp" "$state"
+git merge --ff-only "$target" || fail "Aktualizacja nie powiodła się. Zapis pozostawiono: $state"
+[[ $(git rev-parse HEAD) == "$target" ]] || fail 'Nieoczekiwany HEAD.'
+echo "Gotowe. cget: ${before:0:8} -> ${target:0:8}"
+echo 'Aby cofnąć aktualizację, uruchom cback.'

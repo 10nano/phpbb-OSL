@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+fail(){ echo "BŁĄD: $*" >&2; exit 1; }
+[[ $(git rev-parse --is-inside-work-tree 2>/dev/null) == true ]] || fail 'To nie jest repozytorium Git.'
+state=$(git rev-parse --absolute-git-dir)/cget-state.json
+[[ -f $state ]] || { echo 'Brak zapisu cget.'; exit 0; }
+branch=$(jq -er '.branch | strings' "$state") || fail 'Nieczytelny zapis.'
+before=$(jq -er '.before | strings' "$state"); after=$(jq -er '.after | strings' "$state")
+[[ $before =~ ^[0-9a-f]{40}$ && $after =~ ^[0-9a-f]{40}$ && -n $branch ]] || fail 'Nieprawidłowy zapis.'
+check(){
+ [[ $(git branch --show-current) == "$branch" ]] || fail "cget dotyczył gałęzi $branch."
+ [[ $(git rev-parse HEAD) == "$after" ]] || fail 'HEAD zmienił się od cget.'
+ local dirty; dirty=$(git status --porcelain --untracked-files=all); [[ -z $dirty ]] || fail 'Są lokalne zmiany lub nieśledzone pliki.'
+ git merge-base --is-ancestor "$before" "$after" || fail 'Nieprawidłowa historia.'
+}
+check
+echo "Gałąź: $branch; wycofanie: ${after:0:8} -> ${before:0:8}"
+read -r -p 'Czy wycofać ostatnie cget? [t/N] ' a || exit 0
+[[ ${a,,} =~ ^(t|tak|y|yes)$ ]] || { echo 'Anulowano.'; exit 0; }
+check
+git reset --hard "$before"
+[[ $(git rev-parse HEAD) == "$before" ]] || fail 'Nie potwierdzono cofnięcia.'
+rm -- "$state"
+echo 'Cofnięto ostatnie cget. GitHub i origin bez zmian.'
