@@ -66,3 +66,4 @@ Eksport korzysta z tego samego mechanizmu klasyfikacji co tabele wyświetlane na
 
 GPL-2.0-only. Pełny tekst licencji znajduje się w pliku `license.txt`.
 
+

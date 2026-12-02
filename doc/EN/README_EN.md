@@ -76,3 +76,4 @@ permission to the parent forum. No database migration is needed.
 
 GPL-2.0-only. See `license.txt` for the full license text.
 
+
