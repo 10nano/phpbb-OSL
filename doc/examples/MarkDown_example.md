@@ -117,10 +117,10 @@ phpbb-OSL-install/
 
 ### Tabele
 
-| Wersja     | Zegar testowy | Status |
-|------------|:-------------:|-------:|
-| main       | Nie           | OK     |
-| test-clock | Tak           | OK     |
+| Wersja     | Środowisko | Status |
+|------------|:----------:|-------:|
+| main       | Windows    | OK     |
+| main       | Alpine     | OK     |
 
 Wyrównanie: :--- do lewej, :---: do środka, ---: do prawej.
 
