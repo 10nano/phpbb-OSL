@@ -319,6 +319,7 @@ class league_manager
         usort($standings, static function ($a, $b) {
             // Best starts: points, then 10X. All starts: points, then 10X.
             // Then highest single score, followed by more starts.
+            // Nickname ordering is only for display and does not break ranking ties.
             foreach (['total_best', 'tenx_best', 'total_all', 'tenx_all', 'highest_single', 'starts'] as $key)
             {
                 $cmp = $b[$key] <=> $a[$key];
