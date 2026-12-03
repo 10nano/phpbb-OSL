@@ -2,7 +2,7 @@
 
 namespace tennano\osl\service;
 
-/** PDF renderer for complete OSL standings tables. Supports system TrueType Unicode fonts. */
+/** PDF renderer for complete OSL standings tables using the bundled Unicode font. */
 class pdf_writer
 {
     private $fontData = '';
@@ -14,7 +14,6 @@ class pdf_writer
     private $used = [];
     private $objects = [];
     private $fontObj = 0;
-    private $fontPath = '';
 
     private function u16(int $off): int { return unpack('n', substr($this->fontData, $off, 2))[1]; }
     private function u32(int $off): int { return unpack('N', substr($this->fontData, $off, 4))[1]; }
@@ -22,23 +21,14 @@ class pdf_writer
 
     private function prepare_font(): void
     {
-        $paths = [
-            'C:/Windows/Fonts/arial.ttf',
-            'C:/Windows/Fonts/segoeui.ttf',
-            '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
-            '/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf',
-            '/Library/Fonts/Arial.ttf',
-        ];
-        foreach ($paths as $path)
+        // Use the same redistributable TrueType font on every platform.
+        $path = __DIR__ . '/../fonts/NotoSans-Regular.ttf';
+        $bytes = is_readable($path) ? @file_get_contents($path) : false;
+        if ($bytes === false || strlen($bytes) < 12 || strlen($bytes) > 15000000)
         {
-            if (is_readable($path) && ($bytes = file_get_contents($path)) && strlen($bytes) < 15000000)
-            {
-                $this->fontData = $bytes;
-                $this->fontPath = $path;
-                break;
-            }
+            throw new \RuntimeException('OSL PDF bundled font is missing or invalid.');
         }
-        if ($this->fontData === '') { return; }
+        $this->fontData = $bytes;
         $num = $this->u16(4);
         for ($i = 0; $i < $num; $i++)
         {
@@ -48,7 +38,7 @@ class pdf_writer
         }
         foreach (['cmap', 'head', 'hhea', 'hmtx'] as $tag)
         {
-            if (!isset($this->tables[$tag])) { $this->fontData = ''; return; }
+            if (!isset($this->tables[$tag])) { throw new \RuntimeException('OSL PDF font table is missing: ' . $tag); }
         }
         $this->upem = max(1, $this->u16($this->tables['head'] + 18));
         $this->metricCount = $this->u16($this->tables['hhea'] + 34);
@@ -68,8 +58,9 @@ class pdf_writer
                 if ($platform === 3 && $encoding === 1) { break; }
             }
         }
-        if (!$picked) { $this->fontData = ''; return; }
+        if (!$picked || !$this->metricCount) { throw new \RuntimeException('OSL PDF font has no supported Unicode character map or metrics.'); }
         $this->cmap = $picked;
+        if (!$this->glyph(63)) { throw new \RuntimeException('OSL PDF font has no replacement glyph.'); }
     }
 
     private function glyph(int $cp): int
@@ -96,22 +87,46 @@ class pdf_writer
         return 0;
     }
 
+    /**
+     * Decode valid UTF-8 with core PHP only, without iconv or mbstring.
+     * Map unsupported characters to one question mark per Unicode code point.
+     */
+    private function text_glyphs(string $value): array
+    {
+        $chars = preg_split('//u', $value, -1, PREG_SPLIT_NO_EMPTY);
+        if ($chars === false)
+        {
+            throw new \RuntimeException('OSL PDF text is not valid UTF-8.');
+        }
+        $result = [];
+        foreach ($chars as $char)
+        {
+            $first = ord($char[0]);
+            switch (strlen($char))
+            {
+                case 1: $code = $first; break;
+                case 2: $code = (($first & 0x1F) << 6) | (ord($char[1]) & 0x3F); break;
+                case 3: $code = (($first & 0x0F) << 12) | ((ord($char[1]) & 0x3F) << 6) | (ord($char[2]) & 0x3F); break;
+                default: $code = (($first & 0x07) << 18) | ((ord($char[1]) & 0x3F) << 12) | ((ord($char[2]) & 0x3F) << 6) | (ord($char[3]) & 0x3F); break;
+            }
+            $glyph = $this->glyph($code);
+            if (!$glyph)
+            {
+                $code = 63;
+                $glyph = $this->glyph($code);
+            }
+            $result[] = [$glyph, $code];
+        }
+        return $result;
+    }
+
     private function hex_text(string $str): string
     {
-        if ($this->fontData === '')
-        {
-            $text = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $str);
-            return '(' . str_replace(['\\', '(', ')', "\r", "\n"], ['\\\\', '\\(', '\\)', ' ', ' '], $text === false ? '?' : $text) . ')';
-        }
-        $binary = @iconv('UTF-8', 'UTF-16BE//IGNORE', $str);
-        if ($binary === false) { $binary = ''; }
         $hex = '';
-        foreach (array_values(unpack('n*', $binary) ?: []) as $code)
+        foreach ($this->text_glyphs($str) as [$glyph, $code])
         {
-            if ($code >= 0xD800 && $code <= 0xDFFF) { $code = 63; }
-            $g = $this->glyph($code);
-            $hex .= sprintf('%04X', $g);
-            $this->used[$g] = $code;
+            $hex .= sprintf('%04X', $glyph);
+            $this->used[$glyph] = $code;
         }
         return '<' . $hex . '>';
     }
@@ -146,20 +161,7 @@ class pdf_writer
     /** Measure a numeric rank so its right edge can align with the column. */
     private function rank_width(string $value, int $font_size = 8): float
     {
-        // Helvetica's tabular digits are 556/1000 em wide.
-        if ($this->fontData === '' || !$this->metricCount)
-        {
-            return strlen($value) * $font_size * 0.556;
-        }
-
-        $width = 0.0;
-        foreach (str_split($value) as $char)
-        {
-            $glyph = $this->glyph(ord($char));
-            $index = min($glyph, $this->metricCount - 1);
-            $width += $this->u16($this->metrics + $index * 4) * $font_size / $this->upem;
-        }
-        return $width;
+        return $this->text_width($value, $font_size);
     }
 
     private function abbreviate(string $value, int $max): string
@@ -194,18 +196,9 @@ class pdf_writer
     /** Width of text at a given font size, in unscaled PDF points. */
     private function text_width(string $value, int $size = 8): float
     {
-        if ($this->fontData === '' || !$this->metricCount)
-        {
-            $plain = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value);
-            return strlen($plain === false ? $value : $plain) * $size * 0.56;
-        }
-
-        $binary = @iconv('UTF-8', 'UTF-16BE//IGNORE', $value);
-        if ($binary === false) { return 0.0; }
         $width = 0.0;
-        foreach (unpack('n*', $binary) ?: [] as $code)
+        foreach ($this->text_glyphs($value) as [$glyph, $code])
         {
-            $glyph = $this->glyph($code);
             $index = min($glyph, $this->metricCount - 1);
             $width += $this->u16($this->metrics + $index * 4) * $size / $this->upem;
         }
@@ -549,14 +542,9 @@ class pdf_writer
 
     private function font_objects(): void
     {
-        if ($this->fontData === '')
-        {
-            $this->put($this->fontObj, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
-            return;
-        }
         $ttf = $this->compressed($this->fontData, '/Length1 ' . strlen($this->fontData));
         $ttfObj = $this->add($ttf);
-        $descriptor = $this->add('<< /Type /FontDescriptor /FontName /OSLUnicode /Flags 32 /FontBBox [-1000 -300 2000 1200] /ItalicAngle 0 /Ascent 950 /Descent -250 /CapHeight 760 /StemV 90 /FontFile2 ' . $ttfObj . ' 0 R >>');
+        $descriptor = $this->add('<< /Type /FontDescriptor /FontName /NotoSans-Regular /Flags 32 /FontBBox [-1000 -300 2000 1200] /ItalicAngle 0 /Ascent 950 /Descent -250 /CapHeight 760 /StemV 90 /FontFile2 ' . $ttfObj . ' 0 R >>');
         ksort($this->used);
         $widths = [];
         $cmap = [];
@@ -567,7 +555,7 @@ class pdf_writer
             $widths[] = $gid . ' [' . $width . ']';
             $cmap[] = '<' . sprintf('%04X', $gid) . '> <' . sprintf('%04X', $code) . '>';
         }
-        $cid = $this->add('<< /Type /Font /Subtype /CIDFontType2 /BaseFont /OSLUnicode /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ' . $descriptor . ' 0 R /CIDToGIDMap /Identity /DW 500 /W [' . implode(' ', $widths) . '] >>');
+        $cid = $this->add('<< /Type /Font /Subtype /CIDFontType2 /BaseFont /NotoSans-Regular /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ' . $descriptor . ' 0 R /CIDToGIDMap /Identity /DW 500 /W [' . implode(' ', $widths) . '] >>');
         $unicode = "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /OSLUnicodeMap def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n";
         foreach (array_chunk($cmap, 90) as $chunk)
         {
@@ -575,11 +563,16 @@ class pdf_writer
         }
         $unicode .= "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n";
         $toUnicode = $this->add($this->compressed($unicode));
-        $this->put($this->fontObj, '<< /Type /Font /Subtype /Type0 /BaseFont /OSLUnicode /Encoding /Identity-H /DescendantFonts [' . $cid . ' 0 R] /ToUnicode ' . $toUnicode . ' 0 R >>');
+        $this->put($this->fontObj, '<< /Type /Font /Subtype /Type0 /BaseFont /NotoSans-Regular /Encoding /Identity-H /DescendantFonts [' . $cid . ' 0 R] /ToUnicode ' . $toUnicode . ' 0 R >>');
     }
 
     public function pdf(array $report): string
     {
+        // The service may be reused for another export.
+        $this->objects = [];
+        $this->used = [];
+        $this->tables = [];
+        $this->cmap = 0;
         $this->prepare_font();
         $this->fontObj = $this->reserve();
         $pagesObj = $this->reserve();
