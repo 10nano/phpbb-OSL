@@ -82,7 +82,7 @@ var oslShowWarning = (function () {
                 <div class="osl-config-row">
                     <label for="osl_start_date">{L_OSL_START_DATE}</label>
                     <div class="osl-month-picker" data-invalid-message="{L_OSL_ERR_DATE_INVALID}">
-                        <input class="inputbox osl-form-input osl-form-input-date" type="month" id="osl_start_date" name="osl_start_date" value="{OSL_START_DATE}"<!-- IF OSL_LEAGUE_LOCKED --> readonly="readonly"<!-- ENDIF --> />
+                        <input class="inputbox osl-form-input osl-form-input-date" type="month" id="osl_start_date" name="osl_start_date" value="{OSL_START_DATE}" data-initial-month="{OSL_START_DATE}"<!-- IF OSL_LEAGUE_LOCKED --> readonly="readonly"<!-- ENDIF --> />
                         <button type="button" class="osl-month-open" aria-label="{L_OSL_START_DATE}" aria-controls="osl-month-popup" aria-expanded="false" hidden<!-- IF OSL_LEAGUE_LOCKED --> disabled="disabled"<!-- ENDIF -->>
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
                         </button>
@@ -249,7 +249,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var monthNext = monthPicker.querySelector('.osl-month-next');
         var monthButtons = monthPicker.querySelectorAll('[data-month]');
         var monthNames = Array.from(monthButtons, function (button) { return button.textContent.trim(); });
-        var originalMonth = monthInput.value;
+        var originalMonth = monthInput.getAttribute('data-initial-month') || monthInput.value;
         var isoMonth = document.createElement('input');
         isoMonth.type = 'hidden';
         isoMonth.name = monthInput.name;
@@ -261,7 +261,8 @@ document.addEventListener('DOMContentLoaded', function () {
         monthPicker.appendChild(isoMonth);
         function twoDigits(n) { return ('0' + n).slice(-2); }
         function monthParts(value) {
-            var match = /^([0-9]{4})-(0[1-9]|1[0-2])$/.exec(value);
+            // Avoid brace quantifiers in inline scripts parsed by the phpBB template engine.
+            var match = /^([0-9][0-9][0-9][0-9])-(0[1-9]|1[0-2])$/.exec(value);
             if (!match) { return null; }
             var year = Number(match[1]), month = Number(match[2]);
             return year >= 1970 && year <= 9999 && !(year === 1970 && month === 1)
@@ -273,7 +274,9 @@ document.addEventListener('DOMContentLoaded', function () {
             monthInput.removeAttribute('aria-invalid');
         }
         function syncMonth(normalize) {
-            var match = /^([0-9]{1,2}|[^\s\d\/.-]+)[.\s\/-]+([0-9]{4})$/.exec(monthInput.value.trim());
+            var value = monthInput.value.trim();
+            var parts = monthParts(value);
+            var match = /^([0-9][0-9]?|[^\s\d\/.-]+)[.\s\/-]+([0-9][0-9][0-9][0-9])$/.exec(value);
             var month = 0;
             if (match) {
                 if (/^[0-9]+$/.test(match[1])) {
@@ -285,9 +288,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     month = monthNames.findIndex(function (name) { return monthKey(name) === monthKey(match[1]); }) + 1;
                 }
             }
-            var parts = match && monthParts(match[2] + '-' + twoDigits(month));
+            if (!parts && match) { parts = monthParts(match[2] + '-' + twoDigits(month)); }
             isoMonth.value = parts ? parts.year + '-' + twoDigits(parts.month) : '';
             if (parts) {
+                shownYear = parts.year;
                 monthInput.removeAttribute('aria-invalid');
                 if (normalize) { displayMonth(parts.year, parts.month); }
             } else if (normalize && (!checkbox || checkbox.checked)) {
@@ -318,8 +322,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         function openMonths() {
             if (monthInput.readOnly || (checkbox && !checkbox.checked)) { return; }
-            var selected = syncMonth(false);
-            shownYear = selected ? selected.year : new Date().getFullYear();
+            var selected = syncMonth(true);
+            if (selected) { shownYear = selected.year; }
             renderMonths();
             monthPopup.hidden = false;
             monthOpen.setAttribute('aria-expanded', 'true');
