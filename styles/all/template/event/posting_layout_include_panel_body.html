@@ -248,14 +248,15 @@ document.addEventListener('DOMContentLoaded', function () {
         var monthPrev = monthPicker.querySelector('.osl-month-prev');
         var monthNext = monthPicker.querySelector('.osl-month-next');
         var monthButtons = monthPicker.querySelectorAll('[data-month]');
+        var monthNames = Array.from(monthButtons, function (button) { return button.textContent.trim(); });
         var originalMonth = monthInput.value;
         var isoMonth = document.createElement('input');
         isoMonth.type = 'hidden';
         isoMonth.name = monthInput.name;
         monthInput.removeAttribute('name');
         monthInput.type = 'text';
-        monthInput.placeholder = 'MM/YYYY';
-        monthInput.maxLength = 7;
+        monthInput.placeholder = monthNames[0] + ' YYYY';
+        monthInput.maxLength = 12;
         monthInput.autocomplete = 'off';
         monthPicker.appendChild(isoMonth);
         function twoDigits(n) { return ('0' + n).slice(-2); }
@@ -267,13 +268,24 @@ document.addEventListener('DOMContentLoaded', function () {
                 ? { year: year, month: month } : null;
         }
         function displayMonth(year, month) {
-            monthInput.value = twoDigits(month) + '/' + year;
+            monthInput.value = monthNames[month - 1] + ' ' + year;
             isoMonth.value = year + '-' + twoDigits(month);
             monthInput.removeAttribute('aria-invalid');
         }
         function syncMonth(normalize) {
-            var match = /^([0-9]{1,2})[\/.-]([0-9]{4})$/.exec(monthInput.value.trim());
-            var parts = match && monthParts(match[2] + '-' + twoDigits(Number(match[1])));
+            var match = /^([0-9]{1,2}|[^\s\d\/.-]+)[.\s\/-]+([0-9]{4})$/.exec(monthInput.value.trim());
+            var month = 0;
+            if (match) {
+                if (/^[0-9]+$/.test(match[1])) {
+                    month = Number(match[1]);
+                } else {
+                    function monthKey(value) {
+                        return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                    }
+                    month = monthNames.findIndex(function (name) { return monthKey(name) === monthKey(match[1]); }) + 1;
+                }
+            }
+            var parts = match && monthParts(match[2] + '-' + twoDigits(month));
             isoMonth.value = parts ? parts.year + '-' + twoDigits(parts.month) : '';
             if (parts) {
                 monthInput.removeAttribute('aria-invalid');
