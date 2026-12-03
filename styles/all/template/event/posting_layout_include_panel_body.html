@@ -173,7 +173,10 @@ var oslShowWarning = (function () {
                                 <button type="button" class="button2 osl-remove-competition"<!-- IF osl_competitions.LOCKED --> disabled="disabled"<!-- ENDIF -->>{L_OSL_REMOVE_COMPETITION}</button>
                             </div>
                         </div>
-                        <strong>{L_OSL_FIELDS_SCHEMA}</strong>
+                        <div class="osl-field-headings">
+                            <strong>{L_OSL_FIELD_NAME}</strong>
+                            <strong>{L_OSL_FIELDS_SCHEMA}</strong>
+                        </div>
                         <div class="osl-comp-fields">
                             <!-- BEGIN osl_competitions.fields -->
                             <div class="osl-field-row">
@@ -225,7 +228,10 @@ var oslShowWarning = (function () {
                 <button type="button" class="button2 osl-remove-competition">{L_OSL_REMOVE_COMPETITION}</button>
             </div>
         </div>
-        <strong>{L_OSL_FIELDS_SCHEMA}</strong>
+        <div class="osl-field-headings">
+            <strong>{L_OSL_FIELD_NAME}</strong>
+            <strong>{L_OSL_FIELDS_SCHEMA}</strong>
+        </div>
         <div class="osl-comp-fields"></div>
         <div class="osl-decimal-note" id="osl-decimal-note-__C__"><span class="osl-decimal-marker" aria-hidden="true">*</span> {L_OSL_DECIMAL_NOTE}</div>
         <div class="osl-competition-actions">

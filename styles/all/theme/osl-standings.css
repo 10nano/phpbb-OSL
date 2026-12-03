@@ -411,6 +411,13 @@ textarea#message.osl-reply-instructions-placeholder::-webkit-input-placeholder {
     padding: 16px;
     margin: 12px 0;
 }
+/* Align the two series headings with the name and scoring fields. */
+#osl-league-panel .osl-field-headings {
+    display: grid;
+    grid-template-columns: minmax(0, 205px) minmax(0, 1fr);
+    column-gap: 10px;
+    align-items: end;
+}
 #osl-league-panel .osl-field-row,
 #osl-league-panel .osl-competition-actions {
     display: flex;
