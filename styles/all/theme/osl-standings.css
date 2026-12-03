@@ -870,3 +870,78 @@ textarea#message.osl-reply-instructions-placeholder::-webkit-input-placeholder {
 .osl-post-results.osl-post-correction h4 {
     color: #8b4500 !important;
 }
+
+/* Compact browser-independent league start month control. */
+#osl-league-panel .osl-month-picker {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 3px;
+    max-width: 100%;
+    min-width: 0;
+}
+#osl-league-panel .osl-month-picker input.osl-form-input-date {
+    width: 90px;
+    min-width: 0;
+    height: 26px;
+    text-align: center;
+}
+#osl-league-panel .osl-month-picker .osl-month-open {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    flex: 0 0 26px;
+}
+#osl-league-panel .osl-month-picker [hidden] { display: none !important; }
+#osl-league-panel .osl-month-popup {
+    position: fixed;
+    z-index: 9999;
+    box-sizing: border-box;
+    width: 160px;
+    max-width: calc(100vw - 8px);
+    padding: 5px;
+    border: 1px solid #555;
+    background: #f5f5f5;
+    color: #101010;
+    box-shadow: 0 2px 6px rgba(0,0,0,.2);
+}
+#osl-league-panel .osl-month-year {
+    display: grid;
+    grid-template-columns: 24px 1fr 24px;
+    align-items: center;
+    text-align: center;
+    gap: 3px;
+    margin-bottom: 4px;
+    font-weight: 700;
+    font-size: 12px;
+}
+#osl-league-panel .osl-month-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+}
+#osl-league-panel .osl-month-popup button {
+    min-width: 0;
+    min-height: 23px;
+    padding: 2px 1px;
+    font: 11px/1.2 Arial, Helvetica, sans-serif !important;
+    background: #fff !important;
+    color: #111 !important;
+    border: 1px solid #888 !important;
+}
+#osl-league-panel .osl-month-popup button:hover,
+#osl-league-panel .osl-month-popup button[aria-pressed="true"] {
+    background: #303030 !important;
+    color: #fff !important;
+}
+#osl-league-panel .osl-month-popup button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+#osl-league-panel .osl-month-picker button:focus-visible {
+    outline: 2px solid #2455ff;
+    outline-offset: 1px;
+}

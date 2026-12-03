@@ -81,7 +81,33 @@ var oslShowWarning = (function () {
                 </div>
                 <div class="osl-config-row">
                     <label for="osl_start_date">{L_OSL_START_DATE}</label>
-                    <input class="inputbox osl-form-input osl-form-input-date" type="month" id="osl_start_date" name="osl_start_date" value="{OSL_START_DATE}"<!-- IF OSL_LEAGUE_LOCKED --> readonly="readonly"<!-- ENDIF --> />
+                    <div class="osl-month-picker" data-invalid-message="{L_OSL_ERR_DATE_INVALID}">
+                        <input class="inputbox osl-form-input osl-form-input-date" type="month" id="osl_start_date" name="osl_start_date" value="{OSL_START_DATE}"<!-- IF OSL_LEAGUE_LOCKED --> readonly="readonly"<!-- ENDIF --> />
+                        <button type="button" class="osl-month-open" aria-label="{L_OSL_START_DATE}" aria-controls="osl-month-popup" aria-expanded="false" hidden<!-- IF OSL_LEAGUE_LOCKED --> disabled="disabled"<!-- ENDIF -->>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+                        </button>
+                        <div id="osl-month-popup" class="osl-month-popup" role="group" aria-label="{L_OSL_START_DATE}" hidden>
+                            <div class="osl-month-year">
+                                <button type="button" class="osl-month-prev" aria-label="{L_OSL_MONTH_PREV_YEAR}">‹</button>
+                                <span class="osl-month-year-value" aria-live="polite"></span>
+                                <button type="button" class="osl-month-next" aria-label="{L_OSL_MONTH_NEXT_YEAR}">›</button>
+                            </div>
+                            <div class="osl-month-grid">
+                                <button type="button" data-month="1" aria-pressed="false">{L_OSL_MONTH_JAN}</button>
+                                <button type="button" data-month="2" aria-pressed="false">{L_OSL_MONTH_FEB}</button>
+                                <button type="button" data-month="3" aria-pressed="false">{L_OSL_MONTH_MAR}</button>
+                                <button type="button" data-month="4" aria-pressed="false">{L_OSL_MONTH_APR}</button>
+                                <button type="button" data-month="5" aria-pressed="false">{L_OSL_MONTH_MAY}</button>
+                                <button type="button" data-month="6" aria-pressed="false">{L_OSL_MONTH_JUN}</button>
+                                <button type="button" data-month="7" aria-pressed="false">{L_OSL_MONTH_JUL}</button>
+                                <button type="button" data-month="8" aria-pressed="false">{L_OSL_MONTH_AUG}</button>
+                                <button type="button" data-month="9" aria-pressed="false">{L_OSL_MONTH_SEP}</button>
+                                <button type="button" data-month="10" aria-pressed="false">{L_OSL_MONTH_OCT}</button>
+                                <button type="button" data-month="11" aria-pressed="false">{L_OSL_MONTH_NOV}</button>
+                                <button type="button" data-month="12" aria-pressed="false">{L_OSL_MONTH_DEC}</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="osl-config-row">
                     <label for="osl_duration_months">{L_OSL_DURATION_MONTHS}</label>
@@ -212,6 +238,141 @@ var oslShowWarning = (function () {
 document.addEventListener('DOMContentLoaded', function () {
     var checkbox = document.getElementById('osl_enabled');
     var settings = document.getElementById('osl-league-settings');
+    // Enhance the native month field in all browsers; retain its ISO value for PHP.
+    var monthInput = document.getElementById('osl_start_date');
+    if (monthInput) {
+        var monthPicker = monthInput.closest('.osl-month-picker');
+        var monthOpen = monthPicker.querySelector('.osl-month-open');
+        var monthPopup = monthPicker.querySelector('.osl-month-popup');
+        var monthYear = monthPicker.querySelector('.osl-month-year-value');
+        var monthPrev = monthPicker.querySelector('.osl-month-prev');
+        var monthNext = monthPicker.querySelector('.osl-month-next');
+        var monthButtons = monthPicker.querySelectorAll('[data-month]');
+        var originalMonth = monthInput.value;
+        var isoMonth = document.createElement('input');
+        isoMonth.type = 'hidden';
+        isoMonth.name = monthInput.name;
+        monthInput.removeAttribute('name');
+        monthInput.type = 'text';
+        monthInput.placeholder = 'MM/YYYY';
+        monthInput.maxLength = 7;
+        monthInput.autocomplete = 'off';
+        monthPicker.appendChild(isoMonth);
+        function twoDigits(n) { return ('0' + n).slice(-2); }
+        function monthParts(value) {
+            var match = /^([0-9]{4})-(0[1-9]|1[0-2])$/.exec(value);
+            if (!match) { return null; }
+            var year = Number(match[1]), month = Number(match[2]);
+            return year >= 1970 && year <= 9999 && !(year === 1970 && month === 1)
+                ? { year: year, month: month } : null;
+        }
+        function displayMonth(year, month) {
+            monthInput.value = twoDigits(month) + '/' + year;
+            isoMonth.value = year + '-' + twoDigits(month);
+            monthInput.removeAttribute('aria-invalid');
+        }
+        function syncMonth(normalize) {
+            var match = /^([0-9]{1,2})[\/.-]([0-9]{4})$/.exec(monthInput.value.trim());
+            var parts = match && monthParts(match[2] + '-' + twoDigits(Number(match[1])));
+            isoMonth.value = parts ? parts.year + '-' + twoDigits(parts.month) : '';
+            if (parts) {
+                monthInput.removeAttribute('aria-invalid');
+                if (normalize) { displayMonth(parts.year, parts.month); }
+            } else if (normalize && (!checkbox || checkbox.checked)) {
+                monthInput.setAttribute('aria-invalid', 'true');
+                oslShowWarning(monthInput, monthPicker.dataset.invalidMessage);
+            }
+            return parts;
+        }
+        var initialMonth = monthParts(originalMonth);
+        if (initialMonth) { displayMonth(initialMonth.year, initialMonth.month); }
+        else { monthInput.value = originalMonth; isoMonth.value = ''; }
+        var shownYear = initialMonth ? initialMonth.year : new Date().getFullYear();
+        function renderMonths() {
+            monthYear.textContent = String(shownYear);
+            monthPrev.disabled = shownYear <= 1970;
+            monthNext.disabled = shownYear >= 9999;
+            var selected = monthParts(isoMonth.value);
+            monthButtons.forEach(function (button) {
+                var month = Number(button.dataset.month);
+                button.disabled = shownYear === 1970 && month === 1;
+                button.setAttribute('aria-pressed', selected && selected.year === shownYear && selected.month === month ? 'true' : 'false');
+            });
+        }
+        function closeMonths(returnFocus) {
+            monthPopup.hidden = true;
+            monthOpen.setAttribute('aria-expanded', 'false');
+            if (returnFocus) { monthOpen.focus(); }
+        }
+        function openMonths() {
+            if (monthInput.readOnly || (checkbox && !checkbox.checked)) { return; }
+            var selected = syncMonth(false);
+            shownYear = selected ? selected.year : new Date().getFullYear();
+            renderMonths();
+            monthPopup.hidden = false;
+            monthOpen.setAttribute('aria-expanded', 'true');
+            var rect = monthPicker.getBoundingClientRect();
+            var left = Math.max(4, Math.min(rect.left, document.documentElement.clientWidth - monthPopup.offsetWidth - 4));
+            var top = rect.bottom + 3;
+            if (top + monthPopup.offsetHeight > window.innerHeight - 4) {
+                top = Math.max(4, rect.top - monthPopup.offsetHeight - 3);
+            }
+            monthPopup.style.left = left + 'px';
+            monthPopup.style.top = top + 'px';
+            var focusMonth = monthPopup.querySelector('[aria-pressed="true"]') || monthPopup.querySelector('[data-month]:not(:disabled)');
+            if (focusMonth) { focusMonth.focus(); }
+        }
+        if (!monthInput.readOnly) {
+            monthOpen.hidden = false;
+            monthInput.addEventListener('input', function () { syncMonth(false); });
+            monthInput.addEventListener('blur', function () { syncMonth(true); });
+            monthOpen.addEventListener('click', function () {
+                if (monthPopup.hidden) { openMonths(); } else { closeMonths(false); }
+            });
+            monthPrev.addEventListener('click', function () {
+                if (shownYear > 1970) { shownYear--; renderMonths(); }
+            });
+            monthNext.addEventListener('click', function () {
+                if (shownYear < 9999) { shownYear++; renderMonths(); }
+            });
+            monthButtons.forEach(function (button) {
+                button.addEventListener('click', function () {
+                    if (monthInput.readOnly || button.disabled) { return; }
+                    displayMonth(shownYear, Number(button.dataset.month));
+                    closeMonths(true);
+                });
+            });
+            document.addEventListener('click', function (event) {
+                if (!monthPicker.contains(event.target)) { closeMonths(false); }
+            });
+            monthPicker.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && !monthPopup.hidden) {
+                    event.preventDefault();
+                    closeMonths(true);
+                }
+                if (event.key === 'ArrowDown' && event.target === monthInput && monthPopup.hidden) {
+                    event.preventDefault();
+                    openMonths();
+                }
+            });
+            monthPicker.addEventListener('focusout', function (event) {
+                if (event.relatedTarget && !monthPicker.contains(event.relatedTarget)) { closeMonths(false); }
+            });
+            window.addEventListener('resize', function () { closeMonths(false); });
+            window.addEventListener('scroll', function () { closeMonths(false); }, true);
+            if (checkbox) { checkbox.addEventListener('change', function () { closeMonths(false); }); }
+            if (monthInput.form) {
+                monthInput.form.addEventListener('submit', function () { syncMonth(false); });
+                monthInput.form.addEventListener('reset', function () {
+                    window.setTimeout(function () {
+                        if (initialMonth) { displayMonth(initialMonth.year, initialMonth.month); }
+                        else { monthInput.value = originalMonth; isoMonth.value = ''; }
+                        closeMonths(false);
+                    }, 0);
+                });
+            }
+        }
+    }
     // Reject out-of-range input immediately with the shared OSL warning.
     var durationInput = document.getElementById('osl_duration_months');
     var bestInput = document.getElementById('osl_best_rounds');
@@ -412,7 +573,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function addLockWarning(input, message) {
         if (!input || input.disabled || input.readOnly || input.dataset.oslLockHint) { return; }
         input.dataset.oslLockHint = '1';
-        var target = input.type === 'checkbox' && input.closest('label') ? input.closest('label') : input;
+        var target = input.closest('.osl-month-picker') || (input.type === 'checkbox' && input.closest('label') ? input.closest('label') : input);
         var wrapper = document.createElement('span');
         wrapper.className = 'osl-lock-hint-wrap';
         target.parentNode.insertBefore(wrapper, target);
