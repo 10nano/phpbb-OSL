@@ -127,7 +127,18 @@ class export_controller
         }
         $response = new Response($body, 200);
         $response->headers->set('Content-Type', $formats[$format]);
-        $response->headers->set('Content-Disposition', 'attachment; filename="osl-league-' . $topic_id . '.' . $format . '"');
+        // Use the league abbreviation and the current export time in the OSL timezone.
+        $prefix = html_entity_decode((string) ($league['short_name'] ?? ''), ENT_QUOTES, 'UTF-8');
+        $prefix = trim(preg_replace('~[\x00-\x1F\x7F<>:"/\\\\|?*%]+~u', '-', $prefix) ?? '', " .-");
+        if ($prefix === '') { $prefix = 'osl-gen'; }
+        $stamp = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Warsaw')))->format('YmdHi');
+        $filename = $prefix . '_' . $stamp . '.' . $format;
+
+        // Symfony emits filename* for Unicode names and a safe ASCII fallback.
+        $fallback_prefix = trim(preg_replace('/[^\x20-\x7E]+/u', '-', $prefix) ?? '', " .-");
+        if ($fallback_prefix === '') { $fallback_prefix = 'osl-gen'; }
+        $fallback = $fallback_prefix . '_' . $stamp . '.' . $format;
+        $response->headers->set('Content-Disposition', $response->headers->makeDisposition('attachment', $filename, $fallback));
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         return $response;
