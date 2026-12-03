@@ -93,7 +93,7 @@ class export_writer
         $out .= $this->csv_cell($report['title']) . "\r\n\r\n";
         foreach ($report['competitions'] as $comp)
         {
-            $out .= $this->csv_cell($comp['title'] . ':' . ($comp['title_suffix'] ?? '')) . "\r\n";
+            $out .= $this->csv_cell($comp['title'] . ':' . ($comp['title_suffix'] ?? '')) . "\r\n\r\n";
             $headers = [];
             foreach ($comp['columns'] as $column) { $headers[] = $this->csv_cell($column['title']); }
             $out .= implode(';', $headers) . "\r\n";
