@@ -30,8 +30,8 @@ class export_writer
             $columns[] = ['key' => 'sum', 'title' => $all ? $labels['sum'] : sprintf($labels['best'], $effective, $count), 'type' => 'number'];
             if ($hasX) { $columns[] = ['key' => 'sum_x', 'title' => $labels['sum_x'], 'type' => 'number']; }
             if (!$all) { $columns[] = ['key' => 'all', 'title' => $labels['all'], 'type' => 'number']; }
-            $columns[] = ['key' => 'average', 'title' => $labels['average'], 'type' => 'number'];
             $columns[] = ['key' => 'starts', 'title' => $labels['starts'], 'type' => 'number'];
+            $columns[] = ['key' => 'average', 'title' => $labels['average'], 'type' => 'number'];
             foreach ($rounds as $index => $round)
             {
                 $label = (string) $round['label'];
