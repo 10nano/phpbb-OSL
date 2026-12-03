@@ -517,35 +517,84 @@ textarea#message.osl-reply-instructions-placeholder::-webkit-input-placeholder {
 
 /* Forum-specific league creator management */
 .osl-creators-link { font-size: 0.6em; margin-left: 0.75em; font-weight: normal; }
-.osl-creator-admin { max-width: 850px; margin: 18px 0; padding: 20px; border: 1px solid #444; background: #f4f4f4; color: #111; font: 14px/1.5 Arial, sans-serif; }
-.osl-creator-admin h2, .osl-creator-admin h3 { color: #111; background: transparent; margin: 12px 0; }
-.osl-creator-admin form { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
-.osl-creator-admin input { color: #111; background: #fff; padding: 6px; border: 1px solid #555; }
-.osl-creator-admin button { cursor: pointer; padding: 6px 12px; color: #fff; background: #222; border: 1px solid #111; }
-.osl-creator-admin table { border-collapse: collapse; width: 100%; }
-.osl-creator-admin th { background: #151515; color: #fff; text-align: left; }
-.osl-creator-admin td { background: #e3e3e3; color: #111; }
-.osl-creator-admin th, .osl-creator-admin td { padding: 8px; border: 1px solid #555; }
-.osl-creator-admin .osl-creator-success { color: #104e24; font-weight: bold; }
-.osl-creator-admin .osl-creator-errors { color: #a00000; font-weight: bold; }
-.osl-creator-admin .osl-creators-note { margin-top: 20px; font-size: 12px; }
-
-
-.osl-creator-admin .osl-creators-back { margin-top: 14px; }
+.osl-creator-admin {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 640px;
+    margin: 10px 0;
+    padding: 12px;
+    border: 1px solid #444;
+    background: #f4f4f4;
+    color: #111;
+    font: 12px/1.35 Arial, sans-serif;
+}
+.osl-creator-admin h2,
+.osl-creator-admin h3 {
+    color: #111;
+    background: transparent;
+    font-family: Arial, sans-serif;
+    line-height: 1.3;
+}
+.osl-creator-admin h2 { font-size: 17px; margin: 0 0 9px; }
+.osl-creator-admin h3 { font-size: 12px; margin: 12px 0 5px; padding-bottom: 3px; }
+.osl-creator-admin p { font: inherit; margin: 0 0 7px; }
+.osl-creator-admin form { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+.osl-creator-admin label { font: inherit; color: inherit; }
+.osl-creator-admin input[type="text"] {
+    box-sizing: border-box;
+    width: 220px;
+    max-width: 100%;
+    min-width: 0;
+    font: inherit;
+    color: #111;
+    background: #fff;
+    padding: 3px 5px;
+    border: 1px solid #555;
+}
+.osl-creator-admin button,
 .osl-creator-admin .osl-creator-back-button {
+    box-sizing: border-box;
     display: inline-block;
-    padding: 7px 12px;
+    cursor: pointer;
+    padding: 4px 8px;
+    font: 12px/1.25 Arial, sans-serif;
     color: #fff !important;
     background: #222 !important;
     border: 1px solid #111 !important;
     text-decoration: none !important;
-    font-weight: 700 !important;
+    min-height: 25px;
+    white-space: normal;
 }
+.osl-creator-admin button:hover,
+.osl-creator-admin button:focus,
 .osl-creator-admin .osl-creator-back-button:hover,
 .osl-creator-admin .osl-creator-back-button:focus {
     color: #fff !important;
     background: #555 !important;
     text-decoration: none !important;
+}
+.osl-creator-admin table { border-collapse: collapse; width: 100%; font: inherit; table-layout: fixed; }
+.osl-creator-admin th { background: #151515; color: #fff; text-align: left; font-weight: bold; }
+.osl-creator-admin td { background: #e3e3e3; color: #111; }
+.osl-creator-admin th, .osl-creator-admin td {
+    font-size: 12px;
+    line-height: 1.3;
+    padding: 4px 5px;
+    border: 1px solid #555;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+}
+.osl-creator-admin th:first-child { width: 55%; }
+.osl-creator-admin td form { margin: 0; }
+.osl-creator-admin .osl-creator-success { color: #104e24; font-weight: bold; }
+.osl-creator-admin .osl-creator-errors { color: #a00000; font-weight: bold; }
+.osl-creator-admin .osl-creators-note { margin-top: 8px; font-size: 12px; }
+.osl-creator-admin .osl-creators-back { margin: 9px 0 0; }
+.osl-creator-admin .osl-creator-back-button { font-weight: 700 !important; }
+@media (max-width: 480px) {
+    .osl-creator-admin { padding: 8px; }
+    .osl-creator-admin form > label { flex-basis: 100%; }
+    .osl-creator-admin th:first-child { width: 48%; }
 }
 
 /* Optional decimal and 10X controls, independent of the phpBB theme. */
