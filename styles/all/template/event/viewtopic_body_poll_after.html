@@ -1,0 +1,65 @@
+<!-- IF S_OSL_TOPIC_STANDINGS -->
+<div class="osl-standings" id="osl-standings">
+    <div class="osl-standings-inner">
+        <div class="osl-standings-heading">
+            <h3>{OSL_STANDINGS_HEADING}</h3>
+            <div class="osl-export-actions" aria-label="{L_OSL_EXPORT_LABEL}">
+                <a class="osl-export-button" href="{U_OSL_EXPORT_PDF}" title="{L_OSL_EXPORT_PDF}">{L_OSL_EXPORT_PDF}</a>
+                <a class="osl-export-button" href="{U_OSL_EXPORT_CSV}" title="{L_OSL_EXPORT_CSV}">{L_OSL_EXPORT_CSV}</a>
+            </div>
+        </div>
+        <!-- BEGIN osl_tables -->
+        <h4><strong>{osl_tables.NAME}:</strong><!-- IF osl_tables.UPDATED --> <span class="osl-competition-update">( {osl_tables.UPDATED} )</span><!-- ENDIF --></h4>
+        <!-- IF osl_tables.HAS_STANDINGS -->
+        <div class="osl-results-scroll">
+            <table class="osl-results-table">
+                <thead>
+                    <tr>
+                        <th class="osl-col-rank"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_RANK}</th>
+                        <!-- IF S_OSL_HAS_GROUPS --><th class="osl-col-group"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_GROUP}</th><!-- ENDIF -->
+                        <th class="osl-col-nick"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_NICK}</th>
+                        <th class="osl-col-summary"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{OSL_BEST_TOTAL_LABEL}</th>
+                        <!-- IF osl_tables.HAS_TENX --><th class="osl-col-summary osl-col-tenx" title="{L_OSL_TENX_BEST_HELP}" rowspan="2">{L_OSL_COL_TENX_SUM}</th><!-- ENDIF -->
+                        <!-- IF S_OSL_SHOW_TOTAL_ALL --><th class="osl-col-summary"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_TOTAL_ALL}</th><!-- ENDIF -->
+                        <th class="osl-col-summary"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_AVG}</th>
+                        <th class="osl-col-starts"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_STARTS}</th>
+                        <!-- BEGIN osl_tables.rounds -->
+                        <th class="osl-col-round" title="{osl_tables.rounds.FULL_DATE}"<!-- IF osl_tables.HAS_TENX --> colspan="2"<!-- ENDIF -->>{osl_tables.rounds.LABEL}</th>
+                        <!-- END osl_tables.rounds -->
+                    </tr>
+                    <!-- IF osl_tables.HAS_TENX -->
+                    <tr class="osl-month-subheaders">
+                        <!-- BEGIN osl_tables.rounds -->
+                        <th class="osl-col-round">{L_OSL_COL_POINTS_SHORT}</th>
+                        <th class="osl-col-round osl-col-tenx">{L_OSL_TENX}</th>
+                        <!-- END osl_tables.rounds -->
+                    </tr>
+                    <!-- ENDIF -->
+                </thead>
+                <tbody>
+                    <!-- BEGIN osl_tables.standings -->
+                    <tr>
+                        <td class="osl-col-rank">{osl_tables.standings.RANK}</td>
+                        <!-- IF S_OSL_HAS_GROUPS --><td class="osl-col-group">{osl_tables.standings.GROUP}</td><!-- ENDIF -->
+                        <td class="osl-col-nick">{osl_tables.standings.USERNAME}</td>
+                        <td class="osl-col-summary"><strong>{osl_tables.standings.TOTAL_BEST}</strong></td>
+                        <!-- IF osl_tables.HAS_TENX --><td class="osl-col-summary osl-col-tenx">{osl_tables.standings.TENX_BEST}</td><!-- ENDIF -->
+                        <!-- IF S_OSL_SHOW_TOTAL_ALL --><td class="osl-col-summary">{osl_tables.standings.TOTAL_ALL}</td><!-- ENDIF -->
+                        <td class="osl-col-summary">{osl_tables.standings.AVERAGE}</td>
+                        <td class="osl-col-starts">{osl_tables.standings.STARTS}</td>
+                        <!-- BEGIN osl_tables.standings.scores -->
+                        <td class="osl-col-round">{osl_tables.standings.scores.VALUE}</td>
+                        <!-- IF osl_tables.HAS_TENX --><td class="osl-col-round osl-col-tenx">{osl_tables.standings.scores.TENX}</td><!-- ENDIF -->
+                        <!-- END osl_tables.standings.scores -->
+                    </tr>
+                    <!-- END osl_tables.standings -->
+                </tbody>
+            </table>
+        </div>
+        <!-- ELSE -->
+        <p>{L_OSL_NO_RESULTS}</p>
+        <!-- ENDIF -->
+        <!-- END osl_tables -->
+    </div>
+</div>
+<!-- ENDIF -->

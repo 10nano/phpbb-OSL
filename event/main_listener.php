@@ -1496,6 +1496,7 @@ class main_listener implements EventSubscriberInterface
         }
         $this->cached_rounds[$topic_id] = $this->manager->generate_rounds((int) $league['start_date'], (int) $league['duration_months']);
         $this->cached_standings[$topic_id] = $this->manager->get_league_standings($league);
+        $this->assign_topic_standings($topic_id, $league);
         $ids = $event['post_list'];
         if ($ids)
         {
@@ -1515,6 +1516,117 @@ class main_listener implements EventSubscriberInterface
         }
     }
 
+    /** Render the standings once per topic page, regardless of post order or pagination. */
+    protected function assign_topic_standings(int $topic_id, array $league): void
+    {
+        $rounds = $this->cached_rounds[$topic_id] ?? [];
+        $standings_vars = ['S_OSL_TOPIC_STANDINGS' => true];
+        $short_name = trim((string) ($league['short_name'] ?? ''));
+        $heading = $short_name !== ''
+            ? $this->language->lang('OSL_STANDINGS_SHORT', $short_name)
+            : $this->language->lang('OSL_STANDINGS_TITLE');
+        $standings_vars['OSL_STANDINGS_HEADING'] = $this->e($heading);
+        // One export group for the entire league, not one per competition.
+        $standings_vars['U_OSL_EXPORT_CSV'] = $this->controller_helper->route('tennano_osl_export', ['topic_id' => $topic_id, 'format' => 'csv']);
+        $standings_vars['U_OSL_EXPORT_PDF'] = $this->controller_helper->route('tennano_osl_export', ['topic_id' => $topic_id, 'format' => 'pdf']);
+        $standings_vars['S_OSL_HAS_GROUPS'] = (bool) $league['groups_enabled'];
+        $duration_months = (int) $league['duration_months'];
+        $configured_best = (int) $league['best_rounds_count'];
+        // 0 means all rounds count towards the best-round total.
+        $effective_best = $configured_best > 0 ? min($configured_best, $duration_months) : $duration_months;
+        // When all league rounds count, the best total and grand total are identical.
+        $show_total_all = $effective_best < $duration_months;
+        $standings_vars['S_OSL_SHOW_TOTAL_ALL'] = $show_total_all;
+        $standings_vars['OSL_BEST_TOTAL_LABEL'] = $this->e($show_total_all
+            ? $this->language->lang('OSL_COL_TOTAL_BEST', $effective_best, $duration_months)
+            : $this->language->lang('OSL_COL_TOTAL'));
+
+        // Short table headers as in the league score sheet. For leagues longer
+        // than 12 months also keep the year to distinguish repeated months.
+        $table_month_names = [
+            'Jan' => $this->language->lang('OSL_MONTH_JAN'),
+            'Feb' => $this->language->lang('OSL_MONTH_FEB'),
+            'Mar' => $this->language->lang('OSL_MONTH_MAR'),
+            'Apr' => $this->language->lang('OSL_MONTH_APR'),
+            'May' => $this->language->lang('OSL_MONTH_MAY'),
+            'Jun' => $this->language->lang('OSL_MONTH_JUN'),
+            'Jul' => $this->language->lang('OSL_MONTH_JUL'),
+            'Aug' => $this->language->lang('OSL_MONTH_AUG'),
+            'Sep' => $this->language->lang('OSL_MONTH_SEP'),
+            'Oct' => $this->language->lang('OSL_MONTH_OCT'),
+            'Nov' => $this->language->lang('OSL_MONTH_NOV'),
+            'Dec' => $this->language->lang('OSL_MONTH_DEC'),
+        ];
+        $competition_updates = $this->manager->get_competition_results_updated_at((int) $league['league_id']);
+        foreach ($league['competitions'] as $comp_id => $comp)
+        {
+            $updated = $competition_updates[$comp_id] ?? null;
+            $table = [
+                'NAME' => $this->e($comp['title']),
+                'UPDATED' => $updated !== null
+                    ? $this->e($this->manager->format_competition_update($updated, $this->language))
+                    : '',
+                'HAS_TENX' => $this->manager->competition_has_tenx($comp),
+                'HAS_STANDINGS' => !empty($this->cached_standings[$topic_id][$comp_id]),
+                'rounds' => [],
+                'standings' => [],
+            ];
+            foreach ($rounds as $round)
+            {
+                $label_parts = explode(' ', $round['label'], 2);
+                $short_label = $table_month_names[$label_parts[0]] ?? $label_parts[0];
+                if ($duration_months > 12 && isset($label_parts[1]))
+                {
+                    $short_label .= ' ' . $label_parts[1];
+                }
+                $table['rounds'][] = ['LABEL' => $this->e($short_label), 'FULL_DATE' => $round['full_date']];
+            }
+            foreach (($this->cached_standings[$topic_id][$comp_id] ?? []) as $player)
+            {
+                $standing = [
+                    'RANK' => $player['rank'],
+                    'GROUP' => $this->e($player['group']),
+                    'USERNAME' => get_username_string('full', $player['user_id'], $player['username'], $player['user_colour']),
+                    'TOTAL_BEST' => $player['total_best'],
+                    'TENX_BEST' => $player['tenx_best'],
+                    'TOTAL_ALL' => $player['total_all'],
+                    'STARTS' => $player['starts'],
+                    'AVERAGE' => number_format($player['average'], 2, ',', ''),
+                    'scores' => [],
+                ];
+                foreach ($rounds as $index => $round)
+                {
+                    $has_round = array_key_exists($index, $player['round_scores']);
+                    $standing['scores'][] = [
+                        'VALUE' => $has_round ? $player['round_scores'][$index] : '–',
+                        'TENX' => $has_round ? (int) ($player['round_tenx'][$index] ?? 0) : '–',
+                    ];
+                }
+                $table['standings'][] = $standing;
+            }
+            // Explicit nested template blocks keep the standings independent of postrow.
+            $table_rounds = $table['rounds'];
+            $table_standings = $table['standings'];
+            unset($table['rounds'], $table['standings']);
+            $this->template->assign_block_vars('osl_tables', $table);
+            foreach ($table_rounds as $round)
+            {
+                $this->template->assign_block_vars('osl_tables.rounds', $round);
+            }
+            foreach ($table_standings as $standing)
+            {
+                $scores = $standing['scores'];
+                unset($standing['scores']);
+                $this->template->assign_block_vars('osl_tables.standings', $standing);
+                foreach ($scores as $score)
+                {
+                    $this->template->assign_block_vars('osl_tables.standings.scores', $score);
+                }
+            }
+        }
+        $this->template->assign_vars($standings_vars);
+    }
+
     public function viewtopic_modify_post_row($event)
     {
         $row = $event['row'];
@@ -1528,97 +1640,7 @@ class main_listener implements EventSubscriberInterface
             return;
         }
         $rounds = $this->cached_rounds[$topic_id] ?? [];
-        if ($post_id === (int) $topic['topic_first_post_id'])
-        {
-            $post_row['S_OSL_IS_FIRST_POST'] = true;
-            $short_name = trim((string) ($league['short_name'] ?? ''));
-            $heading = $short_name !== ''
-                ? $this->language->lang('OSL_STANDINGS_SHORT', $short_name)
-                : $this->language->lang('OSL_STANDINGS_TITLE');
-            $post_row['OSL_STANDINGS_HEADING'] = $this->e($heading);
-            // One export group for the entire league, not one per competition.
-            $post_row['U_OSL_EXPORT_CSV'] = $this->controller_helper->route('tennano_osl_export', ['topic_id' => $topic_id, 'format' => 'csv']);
-            $post_row['U_OSL_EXPORT_PDF'] = $this->controller_helper->route('tennano_osl_export', ['topic_id' => $topic_id, 'format' => 'pdf']);
-            $post_row['S_OSL_HAS_GROUPS'] = (bool) $league['groups_enabled'];
-            $duration_months = (int) $league['duration_months'];
-            $configured_best = (int) $league['best_rounds_count'];
-            // 0 means all rounds count towards the best-round total.
-            $effective_best = $configured_best > 0 ? min($configured_best, $duration_months) : $duration_months;
-            // When all league rounds count, the best total and grand total are identical.
-            $show_total_all = $effective_best < $duration_months;
-            $post_row['S_OSL_SHOW_TOTAL_ALL'] = $show_total_all;
-            $post_row['OSL_BEST_TOTAL_LABEL'] = $this->e($show_total_all
-                ? $this->language->lang('OSL_COL_TOTAL_BEST', $effective_best, $duration_months)
-                : $this->language->lang('OSL_COL_TOTAL'));
-
-            // Short table headers as in the league score sheet. For leagues longer
-            // than 12 months also keep the year to distinguish repeated months.
-            $table_month_names = [
-                'Jan' => $this->language->lang('OSL_MONTH_JAN'),
-                'Feb' => $this->language->lang('OSL_MONTH_FEB'),
-                'Mar' => $this->language->lang('OSL_MONTH_MAR'),
-                'Apr' => $this->language->lang('OSL_MONTH_APR'),
-                'May' => $this->language->lang('OSL_MONTH_MAY'),
-                'Jun' => $this->language->lang('OSL_MONTH_JUN'),
-                'Jul' => $this->language->lang('OSL_MONTH_JUL'),
-                'Aug' => $this->language->lang('OSL_MONTH_AUG'),
-                'Sep' => $this->language->lang('OSL_MONTH_SEP'),
-                'Oct' => $this->language->lang('OSL_MONTH_OCT'),
-                'Nov' => $this->language->lang('OSL_MONTH_NOV'),
-                'Dec' => $this->language->lang('OSL_MONTH_DEC'),
-            ];
-            $post_row['osl_tables'] = [];
-            $competition_updates = $this->manager->get_competition_results_updated_at((int) $league['league_id']);
-            foreach ($league['competitions'] as $comp_id => $comp)
-            {
-                $updated = $competition_updates[$comp_id] ?? null;
-                $table = [
-                    'NAME' => $this->e($comp['title']),
-                    'UPDATED' => $updated !== null
-                        ? $this->e($this->manager->format_competition_update($updated, $this->language))
-                        : '',
-                    'HAS_TENX' => $this->manager->competition_has_tenx($comp),
-                    'HAS_STANDINGS' => !empty($this->cached_standings[$topic_id][$comp_id]),
-                    'rounds' => [],
-                    'standings' => [],
-                ];
-                foreach ($rounds as $round)
-                {
-                    $label_parts = explode(' ', $round['label'], 2);
-                    $short_label = $table_month_names[$label_parts[0]] ?? $label_parts[0];
-                    if ($duration_months > 12 && isset($label_parts[1]))
-                    {
-                        $short_label .= ' ' . $label_parts[1];
-                    }
-                    $table['rounds'][] = ['LABEL' => $this->e($short_label), 'FULL_DATE' => $round['full_date']];
-                }
-                foreach (($this->cached_standings[$topic_id][$comp_id] ?? []) as $player)
-                {
-                    $standing = [
-                        'RANK' => $player['rank'],
-                        'GROUP' => $this->e($player['group']),
-                        'USERNAME' => get_username_string('full', $player['user_id'], $player['username'], $player['user_colour']),
-                        'TOTAL_BEST' => $player['total_best'],
-                        'TENX_BEST' => $player['tenx_best'],
-                        'TOTAL_ALL' => $player['total_all'],
-                        'STARTS' => $player['starts'],
-                        'AVERAGE' => number_format($player['average'], 2, ',', ''),
-                        'scores' => [],
-                    ];
-                    foreach ($rounds as $index => $round)
-                    {
-                        $has_round = array_key_exists($index, $player['round_scores']);
-                        $standing['scores'][] = [
-                            'VALUE' => $has_round ? $player['round_scores'][$index] : '–',
-                            'TENX' => $has_round ? (int) ($player['round_tenx'][$index] ?? 0) : '–',
-                        ];
-                    }
-                    $table['standings'][] = $standing;
-                }
-                $post_row['osl_tables'][] = $table;
-            }
-        }
-        elseif (!empty($this->cached_post_results[$post_id]))
+        if ($post_id !== (int) $topic['topic_first_post_id'] && !empty($this->cached_post_results[$post_id]))
         {
             // The round labels in storage are language-neutral (e.g. "Nov 2026").
             // Translate them only when rendering, using the viewer's phpBB language.
@@ -1631,10 +1653,9 @@ class main_listener implements EventSubscriberInterface
                 'Nov' => 'OSL_MONTH_NOV', 'Dec' => 'OSL_MONTH_DEC',
             ];
             $post_row['S_OSL_HAS_POST_RESULT'] = true;
-            // Resolve the first post directly so the table link also works
-            // when a result is displayed on a later topic page.
+            // The standings are now present on this very topic page.
             $post_row['U_OSL_STANDINGS'] = $this->e(
-                append_sid('viewtopic.php', 'p=' . (int) $topic['topic_first_post_id']) . '#osl-standings'
+                '#osl-standings'
             );
             $post_row['osl_post_result_groups'] = [];
             $post_row['osl_post_declarations'] = [];
@@ -1692,7 +1713,7 @@ class main_listener implements EventSubscriberInterface
                 ];
             }
         }
-        elseif (!empty($post_row['MESSAGE']))
+        elseif ($post_id !== (int) $topic['topic_first_post_id'] && !empty($post_row['MESSAGE']))
         {
             // Recognise the complete two-line notice, including notices created
             // before this presentation was added. Ordinary replies stay unchanged.
@@ -1705,7 +1726,7 @@ class main_listener implements EventSubscriberInterface
                 $post_row['OSL_GROUP_NOTICE_TEXT'] = $post_row['MESSAGE'];
                 $post_row['MESSAGE'] = '';
                 $post_row['U_OSL_STANDINGS'] = $this->e(
-                    append_sid('viewtopic.php', 'p=' . (int) $topic['topic_first_post_id']) . '#osl-standings'
+                    '#osl-standings'
                 );
             }
         }
