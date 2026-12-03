@@ -112,7 +112,7 @@ $lang = array_merge($lang, [
 	'OSL_COL_TOTAL_BEST'       => 'Suma (%1$dz%2$d)',
 	'OSL_COL_TOTAL_ALL'        => 'Suma całk.',
 	'OSL_COL_STARTS'           => 'Starty',
-	'OSL_COL_AVG'              => 'Średnia',
+	'OSL_COL_AVG'              => 'Śred. całk.',
 	'OSL_NO_RESULTS'           => 'Brak zgłoszonych wyników w tej konkurencji.',
 	'OSL_POST_RESULT_HEADER'   => 'Oficjalny wynik ligowy',
 
