@@ -461,8 +461,7 @@ class main_listener implements EventSubscriberInterface
                     : !empty($league['declaration_enabled']),
                 'OSL_DECLARATION_CONFIG_TEXT' => $this->e($this->request->is_set_post('osl_form_league')
                     ? $this->request->untrimmed_variable('osl_declaration_text', '', true)
-                    : ((string) ($league['declaration_text'] ?? '') !== ''
-                        ? $league['declaration_text'] : $this->language->lang('OSL_DECLARATION_EXAMPLE'))),
+                    : (string) ($league['declaration_text'] ?? '')),
                 'OSL_AUTHOR_EDIT_RESULTS' => $this->request->is_set_post('osl_form_league')
                     ? $this->request->is_set_post('osl_author_edit_results')
                     : !empty($league['author_edit_results']),
