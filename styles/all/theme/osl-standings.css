@@ -69,7 +69,9 @@
     max-width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
-    margin: 0 0 6px;
+    /* Keep overlay scrollbars (including Firefox) clear of the last row. */
+    padding-bottom: 20px;
+    margin: 0 0 8px;
     -webkit-overflow-scrolling: touch;
 }
 .osl-standings table.osl-results-table {
