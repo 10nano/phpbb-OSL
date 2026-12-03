@@ -68,6 +68,7 @@ class main_listener implements EventSubscriberInterface
             'core.submit_post_end' => 'submit_post_save_data',
             'core.delete_posts_after' => 'delete_posts_remove_results',
             'core.delete_topics_after_query' => 'delete_topics_remove_leagues',
+            'core.viewtopic_get_post_data' => 'viewtopic_pin_league_rules',
             'core.viewtopic_modify_post_data' => 'viewtopic_preload_league_data',
             'core.viewtopic_modify_post_row' => 'viewtopic_modify_post_row',
             'core.viewtopic_modify_post_action_conditions' => 'allow_league_author_edit',
@@ -1484,6 +1485,65 @@ class main_listener implements EventSubscriberInterface
         $this->db->sql_query('DELETE FROM ' . $this->results_table . ' WHERE ' . $this->db->sql_in_set('league_id', $league_ids));
         $this->db->sql_query('DELETE FROM ' . $this->competitions_table . ' WHERE ' . $this->db->sql_in_set('league_id', $league_ids));
         $this->db->sql_query('DELETE FROM ' . $this->leagues_table . ' WHERE ' . $this->db->sql_in_set('league_id', $league_ids));
+    }
+
+    /**
+     * Keep the original league topic post (rules) immediately below the standings.
+     * Retain phpBB's native post rendering, permissions, attachments and pagination.
+     * Repeat an approved rules post on later pages, without duplicating it within a page.
+     */
+    public function viewtopic_pin_league_rules($event)
+    {
+        $topic = $event['topic_data'];
+        $topic_id = (int) $topic['topic_id'];
+        $first_id = (int) ($topic['topic_first_post_id'] ?? 0);
+        $original_posts = $event['post_list'];
+        if (!$first_id || !$original_posts || !$this->get_cached_league($topic_id)
+            || $this->request->variable('view', '') === 'print')
+        {
+            return;
+        }
+
+        // phpBB may populate the list in reverse key order for its reverse-query optimisation.
+        // Preserve the actual display order of every reply.
+        $ordered_posts = $original_posts;
+        ksort($ordered_posts, SORT_NUMERIC);
+        $ordered_posts = array_map('intval', array_values($ordered_posts));
+        if (!in_array($first_id, $ordered_posts, true))
+        {
+            // Only bring in a post outside the normal page selection if it is approved
+            // and belongs to this topic. Never bypass moderation visibility.
+            $res = $this->db->sql_query('SELECT post_id FROM ' . POSTS_TABLE . '
+                WHERE post_id = ' . $first_id . '
+                    AND topic_id = ' . $topic_id . '
+                    AND post_visibility = ' . ITEM_APPROVED);
+            $visible = $this->db->sql_fetchrow($res);
+            $this->db->sql_freeresult($res);
+            if (!$visible)
+            {
+                return;
+            }
+
+            // Extend only the core post-ID predicate; preserve all remaining SQL
+            // conditions (including the user join and any other extension restrictions).
+            $sql_ary = $event['sql_ary'];
+            $predicate = $this->db->sql_in_set('p.post_id', $original_posts);
+            $where = $sql_ary['WHERE'];
+            if (strpos($where, $predicate) !== 0
+                || !preg_match('/^\s+AND\b/i', substr($where, strlen($predicate))))
+            {
+                return;
+            }
+            $sql_ary['WHERE'] = '(' . $predicate . ' OR (p.post_id = ' . $first_id . '
+                AND p.topic_id = ' . $topic_id . '
+                AND p.post_visibility = ' . ITEM_APPROVED . '))' . substr($where, strlen($predicate));
+            $event['sql_ary'] = $sql_ary;
+        }
+
+        $replies = array_values(array_filter($ordered_posts, static function ($post_id) use ($first_id) {
+            return $post_id !== $first_id;
+        }));
+        $event['post_list'] = array_merge([$first_id], $replies);
     }
 
     public function viewtopic_preload_league_data($event)
