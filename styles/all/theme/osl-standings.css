@@ -397,6 +397,9 @@ textarea#message.osl-reply-instructions-placeholder::-webkit-input-placeholder {
     gap: 10px 30px;
     min-width: 0;
 }
+#osl-league-panel label[for="osl_extension_days"] {
+    white-space: pre-line;
+}
 #osl-league-panel .osl-number-range {
     white-space: nowrap;
     font-weight: normal;
