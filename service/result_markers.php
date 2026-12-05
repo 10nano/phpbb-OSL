@@ -11,12 +11,41 @@ class result_markers
         'orange' => ['#ff963f', '#000000'], 'purple' => ['#66358a', '#ffffff'],
     ];
 
+    public static function option_id(array $option): string
+    {
+        return $option['id'] ?? hash('sha256', json_encode($option, JSON_UNESCAPED_UNICODE));
+    }
+
+    public static function current(array $league, string $saved): string
+    {
+        $original = json_decode($saved, true);
+        if (!isset($original['label']))
+        {
+            return $saved;
+        }
+        $id = self::option_id($original);
+        $matches = [];
+        foreach (json_decode($league['marker_options'] ?? '', true) ?: [] as $option)
+        {
+            if (self::option_id($option) === $id)
+            {
+                return json_encode($option, JSON_UNESCAPED_UNICODE);
+            }
+            // A result recoloured before stable IDs existed has only its name to match.
+            if (!isset($original['id']) && $option['label'] === $original['label'])
+            {
+                $matches[] = $option;
+            }
+        }
+        return count($matches) === 1 ? json_encode($matches[0], JSON_UNESCAPED_UNICODE) : $saved;
+    }
+
     public static function choices(array $league, string $saved): array
     {
         $options = json_decode($league['marker_options'] ?? '', true) ?: [];
         if ($saved !== '')
         {
-            $options[] = json_decode($saved, true);
+            $options[] = json_decode(self::current($league, $saved), true);
         }
         $choices = [];
         foreach ($options as $option)
@@ -24,7 +53,7 @@ class result_markers
             if (isset(self::PALETTE[$option['color'] ?? '']) && isset($option['label']))
             {
                 $snapshot = json_encode($option, JSON_UNESCAPED_UNICODE);
-                $choices[hash('sha256', $snapshot)] = $snapshot;
+                $choices[self::option_id($option)] = $snapshot;
             }
         }
         return $choices;
@@ -36,7 +65,13 @@ class result_markers
         {
             return $saved;
         }
-        return $posted[$id] === '' ? '' : (self::choices($league, $saved)[$posted[$id]] ?? null);
+        if ($posted[$id] === '')
+        {
+            return '';
+        }
+        $choice = self::choices($league, $saved)[$posted[$id]] ?? null;
+        // A palette edit alone is not a participant's correction.
+        return $choice === self::current($league, $saved) ? $saved : $choice;
     }
 
     public static function display(string $snapshot): array

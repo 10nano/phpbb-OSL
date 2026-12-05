@@ -167,6 +167,7 @@ var oslShowWarning = (function () {
                     <!-- BEGIN osl_marker_rows -->
                     <!-- IF osl_marker_rows.PROTOTYPE --><template id="osl-marker-template"><!-- ENDIF -->
                     <div class="osl-marker-row">
+                        <input type="hidden" name="osl_marker_ids[{osl_marker_rows.INDEX}]" value="{osl_marker_rows.OPTION_ID}" />
                         <input class="inputbox autowidth" type="text" name="osl_marker_labels[{osl_marker_rows.INDEX}]" maxlength="80" aria-label="{L_OSL_MARKER_NAME}" placeholder="{L_OSL_MARKER_NAME}" value="{osl_marker_rows.LABEL}" />
                         <span class="osl-marker-palette" role="group" aria-label="{L_OSL_MARKER_COLOR}">
                             <!-- BEGIN colors -->

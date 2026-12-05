@@ -478,13 +478,22 @@ class main_listener implements EventSubscriberInterface
             return json_decode($league['marker_options'] ?? '', true) ?: [];
         }
         $colors = $this->request->variable('osl_marker_colors', ['']);
+        $ids = $this->request->variable('osl_marker_ids', ['']);
+        $known_ids = [];
+        foreach (json_decode($league['marker_options'] ?? '', true) ?: [] as $option)
+        {
+            $known_ids[result_markers::option_id($option)] = true;
+        }
         $options = [];
         foreach ($this->request->variable('osl_marker_labels', [''], true) as $index => $label)
         {
             $label = trim(html_entity_decode($label, ENT_QUOTES, 'UTF-8'));
             if ($include_empty || $label !== '')
             {
-                $options[] = ['label' => $label, 'color' => $colors[$index] ?? ''];
+                $id = $ids[$index] ?? '';
+                $options[] = ['label' => $label, 'color' => $colors[$index] ?? '',
+                    'id' => isset($known_ids[$id]) ? $id : bin2hex(random_bytes(16))];
+                unset($known_ids[$id]);
             }
         }
         return $options;
@@ -545,6 +554,7 @@ class main_listener implements EventSubscriberInterface
             {
                 $this->template->assign_block_vars('osl_marker_rows', [
                     'INDEX' => $index, 'LABEL' => $this->e($option['label']), 'PROTOTYPE' => $index === $prototype_index,
+                    'OPTION_ID' => $index === $prototype_index ? '' : result_markers::option_id($option),
                 ]);
                 foreach (result_markers::PALETTE as $color => $pair)
                 {
@@ -738,7 +748,12 @@ class main_listener implements EventSubscriberInterface
                 : '';
             $saved_marker = $saved['result_marker'] ?? '';
             $marker_choices = result_markers::choices($league, $saved_marker);
-            $selected_marker = $is_submitted ? ($posted_markers[$comp_id] ?? hash('sha256', $saved_marker)) : hash('sha256', $saved_marker);
+            $current_marker = json_decode(result_markers::current($league, $saved_marker), true);
+            $selected_marker = $current_marker ? result_markers::option_id($current_marker) : '';
+            if ($is_submitted && isset($posted_markers[$comp_id]))
+            {
+                $selected_marker = $posted_markers[$comp_id];
+            }
             $this->template->assign_block_vars('osl_result_competitions', [
                 'HAS_MARKERS' => (bool) $marker_choices,
                 'ID' => $comp_id,
@@ -1835,7 +1850,8 @@ class main_listener implements EventSubscriberInterface
                 foreach ($rounds as $index => $round)
                 {
                     $has_round = array_key_exists($index, $player['round_scores']);
-                    $standing['scores'][] = result_markers::display($player['round_markers'][$index] ?? '') + [
+                    $marker = result_markers::current($league, $player['round_markers'][$index] ?? '');
+                    $standing['scores'][] = result_markers::display($marker) + [
                         'VALUE' => $has_round ? $player['round_scores'][$index] : '–',
                         'TENX' => $has_round ? (int) ($player['round_tenx'][$index] ?? 0) : '–',
                     ];
@@ -1962,7 +1978,8 @@ class main_listener implements EventSubscriberInterface
                         ];
                     }
                 }
-                $post_row['osl_post_result_groups'][$group_indexes[$key]]['competitions'][] = result_markers::display($result['result_marker'] ?? '') + [
+                $marker = result_markers::current($league, $result['result_marker'] ?? '');
+                $post_row['osl_post_result_groups'][$group_indexes[$key]]['competitions'][] = result_markers::display($marker) + [
                     'NAME' => $this->e($competition['title']),
                     'HAS_SERIES' => (bool) $series,
                     'series' => $series,
