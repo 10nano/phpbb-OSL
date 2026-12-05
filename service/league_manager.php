@@ -260,6 +260,7 @@ class league_manager
             $players[$comp_id][$key]['scores'][(int) $row['round_index']] = [
                 'score' => (float) $row['total_score'],
                 'ten_x' => (int) ($row['total_x'] ?? 0),
+                'marker' => $row['result_marker'] ?? '',
             ];
         }
         $this->db->sql_freeresult($res);
@@ -289,10 +290,12 @@ class league_manager
             $best = $best_rounds_count > 0 ? array_slice($numeric, 0, $best_rounds_count) : $numeric;
             $round_scores = [];
             $round_tenx = [];
+            $round_markers = [];
             foreach ($rounds as $index => $entry)
             {
                 $round_scores[$index] = $entry['score'];
                 $round_tenx[$index] = $entry['ten_x'];
+                $round_markers[$index] = $entry['marker'];
             }
             // Scores are stored with two decimal places. Normalize sums
             // before ranking so 0.1 + 0.2 ties exactly with 0.3.
@@ -305,6 +308,7 @@ class league_manager
                 'group' => $player['group'],
                 'round_scores' => $round_scores,
                 'round_tenx' => $round_tenx,
+                'round_markers' => $round_markers,
                 'total_best' => $total_best,
                 'tenx_best' => array_sum(array_column($best, 'ten_x')),
                 'total_all' => $total_all,

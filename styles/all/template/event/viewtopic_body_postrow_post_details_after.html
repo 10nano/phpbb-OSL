@@ -9,16 +9,17 @@
                 {L_OSL_POST_QUALIFIED_ROUND}: {postrow.osl_post_result_groups.ROUND}<br />
                 {L_OSL_POST_NICK}: {postrow.osl_post_result_groups.NICK}<!-- IF postrow.osl_post_result_groups.HAS_GROUP --> {L_OSL_COL_GROUP}: {postrow.osl_post_result_groups.GROUP}<!-- ENDIF -->
             </p>
-            <p>
                 <!-- BEGIN postrow.osl_post_result_groups.competitions -->
+                <p<!-- IF postrow.osl_post_result_groups.competitions.MARKER_STYLE --> class="osl-marked-result" style="{postrow.osl_post_result_groups.competitions.MARKER_STYLE}"<!-- ENDIF -->>
+                <!-- IF postrow.osl_post_result_groups.competitions.MARKER_STYLE -->{postrow.osl_post_result_groups.competitions.MARKER_LABEL}<br /><!-- ENDIF -->
                 <strong>{postrow.osl_post_result_groups.competitions.NAME}</strong><!-- IF postrow.osl_post_result_groups.competitions.HAS_SERIES --><br />
                 <!-- BEGIN postrow.osl_post_result_groups.competitions.series -->
                 {postrow.osl_post_result_groups.competitions.series.NAME}: {postrow.osl_post_result_groups.competitions.series.SCORE}<!-- IF postrow.osl_post_result_groups.competitions.series.HAS_TENX --> &nbsp; {L_OSL_TENX}: {postrow.osl_post_result_groups.competitions.series.TENX}<!-- ENDIF --><br />
                 <!-- END postrow.osl_post_result_groups.competitions.series -->
                 <!-- ENDIF -->
                 <strong><!-- IF postrow.osl_post_result_groups.competitions.HAS_SERIES -->{L_OSL_COL_TOTAL}<!-- ELSE -->– {L_OSL_POST_RESULT_SCORE}<!-- ENDIF -->: {postrow.osl_post_result_groups.competitions.TOTAL}<!-- IF postrow.osl_post_result_groups.competitions.HAS_TENX --> &nbsp; {L_OSL_TENX}: {postrow.osl_post_result_groups.competitions.TENX}<!-- ENDIF --></strong><br />
+                </p>
                 <!-- END postrow.osl_post_result_groups.competitions -->
-            </p>
         </div>
         <!-- END postrow.osl_post_result_groups -->
         <!-- BEGIN postrow.osl_post_declarations -->

@@ -949,6 +949,15 @@ textarea#message.osl-reply-instructions-placeholder::-webkit-input-placeholder {
     margin-top: 0.2em;
     white-space: pre-wrap;
 }
+.osl-marker-row { display: flex; align-items: center; flex-wrap: wrap; gap: .6em; margin: .55em 0; }
+.osl-marker-palette { display: grid; grid-template-columns: repeat(6, 1.65em); gap: .25em; }
+.osl-marker-palette label { position: relative; margin: 0; cursor: pointer; }
+.osl-marker-palette input { position: absolute; opacity: 0; }
+.osl-marker-palette span { display: grid; place-items: center; height: 1.65em; border: 1px solid #888; border-radius: 3px; background: var(--osl-bg); color: transparent; }
+.osl-marker-palette input:checked + span { color: var(--osl-fg); font-weight: bold; }
+.osl-marker-palette input:focus-visible + span { outline: 2px solid currentColor; outline-color: #3479b7; outline-offset: 1px; }
+.osl-marked-result { width: fit-content; max-width: 100%; padding: .3em .65em; border-radius: 3px; overflow-wrap: anywhere; }
+.osl-marked-result strong { color: inherit !important; }
 
 /* Compact browser-independent league start month control. */
 #osl-league-panel .osl-month-picker {

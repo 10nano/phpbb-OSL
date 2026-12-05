@@ -3,6 +3,7 @@
 namespace tennano\osl\event;
 
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use tennano\osl\service\result_markers;
 
 class main_listener implements EventSubscriberInterface
 {
@@ -470,6 +471,25 @@ class main_listener implements EventSubscriberInterface
         return $exists;
     }
 
+    protected function marker_options(array $league): array
+    {
+        if (!$this->request->is_set_post('osl_marker_labels'))
+        {
+            return json_decode($league['marker_options'] ?? '', true) ?: [];
+        }
+        $colors = $this->request->variable('osl_marker_colors', ['']);
+        $options = [];
+        foreach ($this->request->variable('osl_marker_labels', [''], true) as $index => $label)
+        {
+            $label = trim(html_entity_decode($label, ENT_QUOTES, 'UTF-8'));
+            if ($label !== '')
+            {
+                $options[] = ['label' => $label, 'color' => $colors[$index] ?? ''];
+            }
+        }
+        return $options;
+    }
+
     public function posting_modify_template_vars($event)
     {
         $mode = $event['mode'];
@@ -518,6 +538,20 @@ class main_listener implements EventSubscriberInterface
                     : ($league['reply_instructions'] ?? '')),
             ]);
             $definitions = [];
+            $marker_rows = $this->marker_options($league ?? []);
+            $marker_rows[] = ['label' => '', 'color' => 'green'];
+            foreach ($marker_rows as $index => $option)
+            {
+                $this->template->assign_block_vars('osl_marker_rows', ['INDEX' => $index, 'LABEL' => $this->e($option['label'])]);
+                foreach (result_markers::PALETTE as $color => $pair)
+                {
+                    $this->template->assign_block_vars('osl_marker_rows.colors', [
+                        'KEY' => $color, 'BG' => $pair[0], 'FG' => $pair[1],
+                        'NAME' => $this->language->lang('OSL_COLOR_' . strtoupper($color)),
+                        'CHECKED' => $color === $option['color'],
+                    ]);
+                }
+            }
             if ($this->request->is_set_post('osl_comp_name'))
             {
                 $definitions = $this->posted_competitions();
@@ -614,6 +648,7 @@ class main_listener implements EventSubscriberInterface
         $selected = $is_submitted ? $this->submitted_competition_ids() : array_keys($existing);
         $posted_dates = $this->request->variable('osl_date', ['']);
         $posted_scores = $this->request->variable('osl_score', [['']]);
+        $posted_markers = $this->request->variable('osl_marker', ['']);
         $posted_tenx = $this->request->variable('osl_tenx', [['']]);
         $shooter_id = $mode === 'edit' ? (int) ($data['poster_id'] ?? 0) : (int) $this->user->data['user_id'];
 
@@ -698,7 +733,11 @@ class main_listener implements EventSubscriberInterface
             $previous_date_min = $previous_bounds
                 ? $this->format_date($this->previous_round_earliest_date($previous_bounds, (int) ($league['extension_days'] ?? 0)))
                 : '';
+            $saved_marker = $saved['result_marker'] ?? '';
+            $marker_choices = result_markers::choices($league, $saved_marker);
+            $selected_marker = $is_submitted ? ($posted_markers[$comp_id] ?? hash('sha256', $saved_marker)) : hash('sha256', $saved_marker);
             $this->template->assign_block_vars('osl_result_competitions', [
+                'HAS_MARKERS' => (bool) $marker_choices,
                 'ID' => $comp_id,
                 'NAME' => $this->e(($short_league_name !== '' ? $short_league_name . ' ' : '') . $competition['title']),
                 'REPORTED_THIS_MONTH' => !$may_submit,
@@ -720,6 +759,12 @@ class main_listener implements EventSubscriberInterface
                     : ($current_date_max ?: $today),
                 'DATE' => $this->e($date),
             ]);
+            foreach ($marker_choices as $key => $snapshot)
+            {
+                $this->template->assign_block_vars('osl_result_competitions.markers', [
+                    'KEY' => $key, 'SELECTED' => $selected_marker === $key,
+                ] + result_markers::display($snapshot));
+            }
             foreach ($competition['fields_schema'] as $index => $field)
             {
                 $val = $is_submitted ? ($posted_scores[$comp_id][$index] ?? '') : ($scores[$index] ?? '');
@@ -801,11 +846,14 @@ class main_listener implements EventSubscriberInterface
                     return;
                 }
                 $dates = $this->request->variable('osl_date', ['']);
+                $markers = $this->request->variable('osl_marker', ['']);
                 $scores = $this->request->variable('osl_score', [['']]);
                 $tenx = $this->request->variable('osl_tenx', [['']]);
                 foreach ($old as $id => $row)
                 {
-                    if ($this->parse_date((string) ($dates[$id] ?? ''), true) !== (int) $row['round_date'])
+                    $saved_marker = $row['result_marker'] ?? '';
+                    if (result_markers::submitted($league, $markers, $id, $saved_marker) !== $saved_marker
+                        || $this->parse_date((string) ($dates[$id] ?? ''), true) !== (int) $row['round_date'])
                     {
                         return;
                     }
@@ -975,6 +1023,14 @@ class main_listener implements EventSubscriberInterface
                 $duration = $this->posted_league_integer('osl_duration_months');
                 $best = $this->posted_league_integer('osl_best_rounds');
                 $extension_days = $this->posted_league_integer('osl_extension_days');
+                foreach ($this->marker_options($league ?? []) as $option)
+                {
+                    if (!isset(result_markers::PALETTE[$option['color']]) || utf8_strlen($option['label']) > 80)
+                    {
+                        $errors[] = $this->language->lang('OSL_ERR_MARKER');
+                        break;
+                    }
+                }
                 if ($extension_days < 0 || $extension_days > 7)
                 {
                     $errors[] = $this->language->lang('OSL_ERR_EXTENSION_DAYS');
@@ -1092,6 +1148,7 @@ class main_listener implements EventSubscriberInterface
             $today = $this->format_date($now);
             $windows = $this->manager->get_submission_periods($league, $now);
             $saved_in_this_post = $mode === 'edit' ? $this->result_by_post($post_id) : [];
+            $markers = $this->request->variable('osl_marker', ['']);
             $can_move_result = $saved_in_this_post && $this->can_edit_league_result(
                 array_replace($data, ['forum_id' => $forum_id, 'post_id' => $post_id]), $league
             );
@@ -1126,6 +1183,10 @@ class main_listener implements EventSubscriberInterface
                     continue;
                 }
                 $comp = $league['competitions'][$id];
+                if (result_markers::submitted($league, $markers, $id, $saved_in_this_post[$id]['result_marker'] ?? '') === null)
+                {
+                    $errors[] = $this->language->lang('OSL_ERR_MARKER');
+                }
                 $date = $this->parse_date((string) ($dates[$id] ?? ''), true);
                 $round = $date ? $this->manager->get_round_index_for_date($date, (int) $league['start_date'], (int) $league['duration_months']) : 0;
                 // Dates are stored at noon, not at the actual shooting time. Compare local days.
@@ -1266,6 +1327,12 @@ class main_listener implements EventSubscriberInterface
             $changes[] = ['label' => $label, 'before' => (string) $before, 'after' => (string) $after];
         };
         $precision = $this->competition_has_decimal_scores($competition) ? 1 : 0;
+        if (($previous['result_marker'] ?? '') !== $next['result_marker'])
+        {
+            $before = json_decode($previous['result_marker'] ?? '', true);
+            $after = json_decode($next['result_marker'], true);
+            $changes[] = ['kind' => 'marker', 'label' => $name, 'before' => $before, 'after' => $after];
+        }
         if ((float) $previous['total_score'] !== (float) $next['total_score'])
         {
             $add($name, number_format((float) $previous['total_score'], $precision, '.', ''),
@@ -1319,6 +1386,7 @@ class main_listener implements EventSubscriberInterface
                 // Use exactly the subject submitted and accepted by phpBB.
                 'title' => (string) $event['subject'],
                 'short_name' => $this->request->variable('osl_short_name', '', true),
+                'marker_options' => json_encode($this->marker_options($league ?? []), JSON_UNESCAPED_UNICODE),
                 'start_date' => $this->parse_start_month($this->request->variable('osl_start_date', '')),
                 'duration_months' => $this->posted_league_integer('osl_duration_months'),
                 'best_rounds_count' => $this->posted_league_integer('osl_best_rounds'),
@@ -1407,13 +1475,16 @@ class main_listener implements EventSubscriberInterface
         $result_updated_at = $this->osl_now();
         $today = $this->format_date($result_updated_at);
         $result_periods = [];
+        $posted_markers = $this->request->variable('osl_marker', ['']);
+        $result_markers = [];
         foreach ($selected as $comp_id)
         {
             $date = $this->parse_date((string) ($dates[$comp_id] ?? ''), true);
             $round = $date ? $this->manager->get_round_index_for_date(
                 $date, (int) $league['start_date'], (int) $league['duration_months']
             ) : 0;
-            if (!$round || $this->format_date($date) > $today)
+            $result_markers[$comp_id] = result_markers::submitted($league, $posted_markers, $comp_id, $old[$comp_id]['result_marker'] ?? '');
+            if (!$round || $this->format_date($date) > $today || $result_markers[$comp_id] === null)
             {
                 return;
             }
@@ -1481,11 +1552,13 @@ class main_listener implements EventSubscriberInterface
                 'x_scores_data' => json_encode($tenx_map, JSON_UNESCAPED_UNICODE),
                 'total_score' => round($total, 2),
                 'total_x' => $total_x,
+                'result_marker' => $result_markers[$comp_id],
             ];
             $previous = $old[$comp_id] ?? null;
             // Compare actual sporting results, not the text of the phpBB post.
             // JSON numbers may be stored as integers or floats; compare numerically.
             if ($previous !== null
+                && ($previous['result_marker'] ?? '') === $result_markers[$comp_id]
                 && (int) $previous['round_date'] === $date
                 && (int) $previous['round_index'] === $round
                 && (json_decode((string) $previous['scores_data'], true) ?? []) == $score_map
@@ -1752,7 +1825,7 @@ class main_listener implements EventSubscriberInterface
                 foreach ($rounds as $index => $round)
                 {
                     $has_round = array_key_exists($index, $player['round_scores']);
-                    $standing['scores'][] = [
+                    $standing['scores'][] = result_markers::display($player['round_markers'][$index] ?? '') + [
                         'VALUE' => $has_round ? $player['round_scores'][$index] : '–',
                         'TENX' => $has_round ? (int) ($player['round_tenx'][$index] ?? 0) : '–',
                     ];
@@ -1879,7 +1952,7 @@ class main_listener implements EventSubscriberInterface
                         ];
                     }
                 }
-                $post_row['osl_post_result_groups'][$group_indexes[$key]]['competitions'][] = [
+                $post_row['osl_post_result_groups'][$group_indexes[$key]]['competitions'][] = result_markers::display($result['result_marker'] ?? '') + [
                     'NAME' => $this->e($competition['title']),
                     'HAS_SERIES' => (bool) $series,
                     'series' => $series,
@@ -1929,6 +2002,15 @@ class main_listener implements EventSubscriberInterface
             foreach ($details['changes'] ?? $details as $change)
             {
                 $label = (string) $change['label'];
+                if (($change['kind'] ?? '') === 'marker')
+                {
+                    $label .= ' – ' . $this->language->lang('OSL_MARKER');
+                    foreach (['before', 'after'] as $side)
+                    {
+                        $option = $change[$side];
+                        $change[$side] = $option ? $option['label'] . ' (' . $this->language->lang('OSL_COLOR_' . strtoupper($option['color'])) . ')' : '–';
+                    }
+                }
                 if (($change['kind'] ?? '') === 'group')
                 {
                     $label = $this->language->lang('OSL_COL_GROUP');

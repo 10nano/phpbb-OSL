@@ -160,6 +160,39 @@ var oslShowWarning = (function () {
 {OSL_DECLARATION_CONFIG_TEXT}</textarea>
                 </div>
                 <hr />
+                <h3>{L_OSL_MARKERS}</h3>
+                <p>{L_OSL_MARKERS_HELP}</p>
+                <div id="osl-marker-rows">
+                    <!-- BEGIN osl_marker_rows -->
+                    <div class="osl-marker-row">
+                        <input class="inputbox autowidth" type="text" name="osl_marker_labels[{osl_marker_rows.INDEX}]" maxlength="80" aria-label="{L_OSL_MARKER_NAME}" placeholder="{L_OSL_MARKER_NAME}" value="{osl_marker_rows.LABEL}" />
+                        <span class="osl-marker-palette" role="group" aria-label="{L_OSL_MARKER_COLOR}">
+                            <!-- BEGIN colors -->
+                            <label title="{osl_marker_rows.colors.NAME}" style="--osl-bg:{osl_marker_rows.colors.BG};--osl-fg:{osl_marker_rows.colors.FG}">
+                                <input type="radio" name="osl_marker_colors[{osl_marker_rows.INDEX}]" value="{osl_marker_rows.colors.KEY}" aria-label="{osl_marker_rows.colors.NAME}"<!-- IF osl_marker_rows.colors.CHECKED --> checked="checked"<!-- ENDIF --> />
+                                <span aria-hidden="true">✓</span>
+                            </label>
+                            <!-- END colors -->
+                        </span>
+                    </div>
+                    <!-- END osl_marker_rows -->
+                </div>
+                <button type="button" class="button2" id="osl-add-marker">{L_OSL_MARKER_ADD}</button>
+                <script>
+                document.getElementById('osl-add-marker').addEventListener('click', function () {
+                    var rows = document.getElementById('osl-marker-rows');
+                    var row = rows.lastElementChild.cloneNode(true);
+                    var index = rows.children.length;
+                    row.querySelectorAll('input').forEach(function (input) {
+                        input.name = input.name.replace(/\[\d+\]$/, '[' + index + ']');
+                        if (input.type === 'radio') { input.checked = input.value === 'green'; }
+                        else { input.value = ''; }
+                    });
+                    rows.appendChild(row);
+                    row.querySelector('input').focus();
+                });
+                </script>
+                <hr />
                 <h3>{L_OSL_COMPETITIONS}</h3>
                 <p>{L_OSL_COMPETITIONS_HELP}</p>
                 <div id="osl-competitions-container">
@@ -801,6 +834,17 @@ document.addEventListener('DOMContentLoaded', function () {
                         <dt><label for="osl_date_{osl_result_competitions.ID}">{L_OSL_RESULT_DATE}</label></dt>
                         <dd><input class="inputbox autowidth" type="date" id="osl_date_{osl_result_competitions.ID}" name="osl_date[{osl_result_competitions.ID}]" value="{osl_result_competitions.DATE}" min="{osl_result_competitions.DATE_MIN}" max="{osl_result_competitions.DATE_MAX}" data-future-message="{L_OSL_ERR_FUTURE_DATE}" data-range-message="{L_OSL_ERR_DATE_OUT_OF_RANGE}" /></dd>
                     </dl>
+                    <!-- IF osl_result_competitions.HAS_MARKERS -->
+                    <dl>
+                        <dt><label for="osl-marker-{osl_result_competitions.ID}">{L_OSL_MARKER}</label></dt>
+                        <dd><select id="osl-marker-{osl_result_competitions.ID}" name="osl_marker[{osl_result_competitions.ID}]">
+                            <option value="">{L_OSL_MARKER_NONE}</option>
+                            <!-- BEGIN markers -->
+                            <option value="{osl_result_competitions.markers.KEY}" style="{osl_result_competitions.markers.MARKER_STYLE}"<!-- IF osl_result_competitions.markers.SELECTED --> selected="selected"<!-- ENDIF -->>{osl_result_competitions.markers.MARKER_LABEL}</option>
+                            <!-- END markers -->
+                        </select></dd>
+                    </dl>
+                    <!-- ENDIF -->
                     <!-- BEGIN osl_result_competitions.fields -->
                     <dl>
                         <dt><label for="osl_score_{osl_result_competitions.ID}_{osl_result_competitions.fields.INDEX}">{osl_result_competitions.fields.NAME} ({osl_result_competitions.fields.MIN}–{osl_result_competitions.fields.MAX})</label></dt>
