@@ -732,8 +732,10 @@ document.addEventListener('DOMContentLoaded', function () {
         addLockWarning(document.getElementById(id));
     });
     addSeriesLockWarnings(container);
+    <!-- IF not OSL_LEAGUE_LOCKED -->
     var markerHeading = document.getElementById('osl-markers-heading');
     addLockWarning(markerHeading, markerHeading.dataset.warning);
+    <!-- ENDIF -->
     document.addEventListener('click', function (event) {
         if (activeHint && !activeHint.contains(event.target)) { hideLockHint(); }
     });
