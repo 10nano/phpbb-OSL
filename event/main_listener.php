@@ -499,6 +499,17 @@ class main_listener implements EventSubscriberInterface
         return $options;
     }
 
+    protected function same_marker_fields(array $league, array $options): bool
+    {
+        $stored = json_decode($league['marker_options'] ?? '', true) ?: [];
+        $ids = static function (array $rows) {
+            $ids = array_map([result_markers::class, 'option_id'], $rows);
+            sort($ids, SORT_STRING);
+            return $ids;
+        };
+        return $ids($stored) === $ids($options);
+    }
+
     public function posting_modify_template_vars($event)
     {
         $mode = $event['mode'];
@@ -548,6 +559,10 @@ class main_listener implements EventSubscriberInterface
             ]);
             $definitions = [];
             $marker_rows = $this->marker_options($league ?? [], true);
+            if ($league && !$this->same_marker_fields($league, $marker_rows))
+            {
+                $marker_rows = json_decode($league['marker_options'] ?? '', true) ?: [];
+            }
             $prototype_index = count($marker_rows);
             $marker_rows[] = ['label' => '', 'color' => ''];
             foreach ($marker_rows as $index => $option)
@@ -1042,7 +1057,12 @@ class main_listener implements EventSubscriberInterface
                 $best = $this->posted_league_integer('osl_best_rounds');
                 $extension_days = $this->posted_league_integer('osl_extension_days');
                 $used_colors = [];
-                foreach ($this->marker_options($league ?? []) as $option)
+                $marker_options = $this->marker_options($league ?? []);
+                if ($league && !$this->same_marker_fields($league, $marker_options))
+                {
+                    $errors[] = $this->language->lang('OSL_ERR_MARKERS_LOCKED');
+                }
+                foreach ($marker_options as $option)
                 {
                     if (!isset(result_markers::PALETTE[$option['color']]) || utf8_strlen($option['label']) > 80)
                     {
@@ -1405,13 +1425,18 @@ class main_listener implements EventSubscriberInterface
             $this->creator_permissions->can_create($forum_id) && $this->request->is_set_post('osl_enabled') &&
             $this->request->is_set_post('osl_form_league'))
         {
+            $marker_options = $this->marker_options($league ?? []);
+            if ($league && !$this->same_marker_fields($league, $marker_options))
+            {
+                return;
+            }
             $sql_ary = [
                 'topic_id' => $topic_id,
                 'league_author_id' => $league ? (int) $league['league_author_id'] : (int) $data['poster_id'],
                 // Use exactly the subject submitted and accepted by phpBB.
                 'title' => (string) $event['subject'],
                 'short_name' => $this->request->variable('osl_short_name', '', true),
-                'marker_options' => json_encode($this->marker_options($league ?? []), JSON_UNESCAPED_UNICODE),
+                'marker_options' => json_encode($marker_options, JSON_UNESCAPED_UNICODE),
                 'start_date' => $this->parse_start_month($this->request->variable('osl_start_date', '')),
                 'duration_months' => $this->posted_league_integer('osl_duration_months'),
                 'best_rounds_count' => $this->posted_league_integer('osl_best_rounds'),

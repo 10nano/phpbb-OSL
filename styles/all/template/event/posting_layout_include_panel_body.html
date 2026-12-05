@@ -160,8 +160,9 @@ var oslShowWarning = (function () {
 {OSL_DECLARATION_CONFIG_TEXT}</textarea>
                 </div>
                 <hr />
-                <h3>{L_OSL_MARKERS}</h3>
+                <h3><span id="osl-markers-heading" data-warning="{L_OSL_MARKERS_LOCK_WARNING}">{L_OSL_MARKERS}</span></h3>
                 <p>{L_OSL_MARKERS_HELP}<br />{L_OSL_MARKERS_LIST_HELP}</p>
+                <p id="osl-marker-swap-help" hidden>{L_OSL_MARKER_SWAP_HELP}</p>
                 <input type="hidden" name="osl_marker_editor" value="1" />
                 <div id="osl-marker-rows">
                     <!-- BEGIN osl_marker_rows -->
@@ -178,12 +179,12 @@ var oslShowWarning = (function () {
                             <!-- END colors -->
                         </span>
                         <output class="osl-marker-hex" aria-label="{L_OSL_MARKER_HEX}" title="{L_OSL_MARKER_HEX}"></output>
-                        <button type="button" class="button2 osl-remove-marker">{L_OSL_MARKER_REMOVE}</button>
+                        <!-- IF not OSL_LEAGUE_LOCKED --><button type="button" class="button2 osl-remove-marker">{L_OSL_MARKER_REMOVE}</button><!-- ENDIF -->
                     </div>
                     <!-- IF osl_marker_rows.PROTOTYPE --></template><!-- ENDIF -->
                     <!-- END osl_marker_rows -->
                 </div>
-                <button type="button" class="button2" id="osl-add-marker">{L_OSL_MARKER_ADD}</button>
+                <!-- IF not OSL_LEAGUE_LOCKED --><button type="button" class="button2" id="osl-add-marker">{L_OSL_MARKER_ADD}</button><!-- ENDIF -->
                 <script>
                 (function () {
                     var rows = document.getElementById('osl-marker-rows');
@@ -193,12 +194,18 @@ var oslShowWarning = (function () {
                     source.remove();
                     var capacity = prototype.querySelectorAll('input[type="radio"]').length;
                     var nextIndex = rows.children.length;
+                    var assigned = rows.querySelectorAll('input[type="radio"]:checked');
+                    var swapColors = !add && rows.children.length === capacity &&
+                        new Set(Array.from(assigned, function (radio) { return radio.value; })).size === capacity;
+                    var previousColors = new Map();
+                    document.getElementById('osl-marker-swap-help').hidden = !swapColors;
                     function nameField(row) { return row.querySelector('input[type="text"]'); }
                     function refresh() {
                         var used = new Set();
                         Array.from(rows.children).forEach(function (row) {
                             var chosen = row.querySelector('input:checked');
                             if (chosen) { used.add(chosen.value); }
+                            if (swapColors && chosen) { previousColors.set(row, chosen.value); }
                         });
                         Array.from(rows.children).forEach(function (row) {
                             var radios = Array.from(row.querySelectorAll('input[type="radio"]'));
@@ -212,13 +219,25 @@ var oslShowWarning = (function () {
                             var chosen = row.querySelector('input:checked');
                             row.querySelector('.osl-marker-hex').textContent = chosen ? chosen.dataset.hex.toUpperCase() : '';
                             radios.forEach(function (radio) {
-                                radio.disabled = used.has(radio.value) && !radio.checked;
+                                radio.disabled = !swapColors && used.has(radio.value) && !radio.checked;
                             });
                         });
-                        add.disabled = rows.children.length >= capacity;
+                        if (add) { add.disabled = rows.children.length >= capacity; }
                     }
-                    rows.addEventListener('input', refresh);
+                    rows.addEventListener('input', function (event) {
+                        if (swapColors && event.target.type === 'radio') {
+                            var active = event.target.closest('.osl-marker-row');
+                            previousColors.forEach(function (color, row) {
+                                if (row !== active && color === event.target.value) {
+                                    row.querySelector('input[type="radio"][value="' + previousColors.get(active) + '"]').checked = true;
+                                }
+                            });
+                        }
+                        refresh();
+                    });
                     rows.addEventListener('change', refresh);
+                    refresh();
+                    if (!add) { return; }
                     rows.addEventListener('click', function (event) {
                         var remove = event.target.closest('.osl-remove-marker');
                         if (remove) {
@@ -238,7 +257,6 @@ var oslShowWarning = (function () {
                         refresh();
                         nameField(empty).focus();
                     });
-                    refresh();
                 })();
                 </script>
                 <hr />
@@ -714,6 +732,8 @@ document.addEventListener('DOMContentLoaded', function () {
         addLockWarning(document.getElementById(id));
     });
     addSeriesLockWarnings(container);
+    var markerHeading = document.getElementById('osl-markers-heading');
+    addLockWarning(markerHeading, markerHeading.dataset.warning);
     document.addEventListener('click', function (event) {
         if (activeHint && !activeHint.contains(event.target)) { hideLockHint(); }
     });
