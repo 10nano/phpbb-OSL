@@ -11,7 +11,12 @@
             </p>
             <p>
                 <!-- BEGIN postrow.osl_post_result_groups.competitions -->
-                <strong>{postrow.osl_post_result_groups.competitions.NAME} – {L_OSL_POST_RESULT_SCORE}: {postrow.osl_post_result_groups.competitions.TOTAL}<!-- IF postrow.osl_post_result_groups.competitions.HAS_TENX --> &nbsp; {L_OSL_TENX}: {postrow.osl_post_result_groups.competitions.TENX}<!-- ENDIF --></strong><br />
+                <strong>{postrow.osl_post_result_groups.competitions.NAME}</strong><!-- IF postrow.osl_post_result_groups.competitions.HAS_SERIES --><br />
+                <!-- BEGIN postrow.osl_post_result_groups.competitions.series -->
+                {postrow.osl_post_result_groups.competitions.series.NAME}: {postrow.osl_post_result_groups.competitions.series.SCORE}<!-- IF postrow.osl_post_result_groups.competitions.series.HAS_TENX --> &nbsp; {L_OSL_TENX}: {postrow.osl_post_result_groups.competitions.series.TENX}<!-- ENDIF --><br />
+                <!-- END postrow.osl_post_result_groups.competitions.series -->
+                <!-- ENDIF -->
+                <strong><!-- IF postrow.osl_post_result_groups.competitions.HAS_SERIES -->{L_OSL_COL_TOTAL}<!-- ELSE -->– {L_OSL_POST_RESULT_SCORE}<!-- ENDIF -->: {postrow.osl_post_result_groups.competitions.TOTAL}<!-- IF postrow.osl_post_result_groups.competitions.HAS_TENX --> &nbsp; {L_OSL_TENX}: {postrow.osl_post_result_groups.competitions.TENX}<!-- ENDIF --></strong><br />
                 <!-- END postrow.osl_post_result_groups.competitions -->
             </p>
         </div>

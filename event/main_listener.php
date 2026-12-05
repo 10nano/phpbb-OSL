@@ -1859,11 +1859,33 @@ class main_listener implements EventSubscriberInterface
                     ];
                 }
 
+                $competition = $league['competitions'][$comp_id];
+                $series = [];
+                if (count($competition['fields_schema']) > 1)
+                {
+                    $scores = json_decode($result['scores_data'] ?? '', true);
+                    $tenx = json_decode($result['x_scores_data'] ?? '', true);
+                    foreach ($competition['fields_schema'] as $index => $field)
+                    {
+                        if (!isset($scores[$index]) || !is_numeric($scores[$index]))
+                        {
+                            continue;
+                        }
+                        $series[] = [
+                            'NAME' => $this->e($field['name']),
+                            'SCORE' => number_format((float) $scores[$index], !empty($field['decimal_enabled']) ? 1 : 0, '.', ''),
+                            'HAS_TENX' => !empty($field['ten_x_enabled']) && isset($tenx[$index]),
+                            'TENX' => (int) ($tenx[$index] ?? 0),
+                        ];
+                    }
+                }
                 $post_row['osl_post_result_groups'][$group_indexes[$key]]['competitions'][] = [
-                    'NAME' => $this->e($league['competitions'][$comp_id]['title']),
+                    'NAME' => $this->e($competition['title']),
+                    'HAS_SERIES' => (bool) $series,
+                    'series' => $series,
                     'TOTAL' => number_format((float) $result['total_score'],
-                        $this->competition_has_decimal_scores($league['competitions'][$comp_id]) ? 1 : 0, '.', ''),
-                    'HAS_TENX' => $this->manager->competition_has_tenx($league['competitions'][$comp_id]),
+                        $this->competition_has_decimal_scores($competition) ? 1 : 0, '.', ''),
+                    'HAS_TENX' => $this->manager->competition_has_tenx($competition),
                     'TENX' => (int) ($result['total_x'] ?? 0),
                 ];
             }
