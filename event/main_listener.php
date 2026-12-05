@@ -539,7 +539,11 @@ class main_listener implements EventSubscriberInterface
             ]);
             $definitions = [];
             $marker_rows = $this->marker_options($league ?? []);
-            $marker_rows[] = ['label' => '', 'color' => 'green'];
+            $free_colors = array_diff(array_keys(result_markers::PALETTE), array_column($marker_rows, 'color'));
+            if ($free_colors)
+            {
+                $marker_rows[] = ['label' => '', 'color' => reset($free_colors)];
+            }
             foreach ($marker_rows as $index => $option)
             {
                 $this->template->assign_block_vars('osl_marker_rows', ['INDEX' => $index, 'LABEL' => $this->e($option['label'])]);
@@ -1023,6 +1027,7 @@ class main_listener implements EventSubscriberInterface
                 $duration = $this->posted_league_integer('osl_duration_months');
                 $best = $this->posted_league_integer('osl_best_rounds');
                 $extension_days = $this->posted_league_integer('osl_extension_days');
+                $used_colors = [];
                 foreach ($this->marker_options($league ?? []) as $option)
                 {
                     if (!isset(result_markers::PALETTE[$option['color']]) || utf8_strlen($option['label']) > 80)
@@ -1030,6 +1035,12 @@ class main_listener implements EventSubscriberInterface
                         $errors[] = $this->language->lang('OSL_ERR_MARKER');
                         break;
                     }
+                    if (isset($used_colors[$option['color']]))
+                    {
+                        $errors[] = $this->language->lang('OSL_ERR_MARKER_COLOR_USED');
+                        break;
+                    }
+                    $used_colors[$option['color']] = true;
                 }
                 if ($extension_days < 0 || $extension_days > 7)
                 {

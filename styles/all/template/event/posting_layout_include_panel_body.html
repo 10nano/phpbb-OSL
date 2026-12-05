@@ -179,18 +179,48 @@ var oslShowWarning = (function () {
                 </div>
                 <button type="button" class="button2" id="osl-add-marker">{L_OSL_MARKER_ADD}</button>
                 <script>
-                document.getElementById('osl-add-marker').addEventListener('click', function () {
+                (function () {
                     var rows = document.getElementById('osl-marker-rows');
-                    var row = rows.lastElementChild.cloneNode(true);
-                    var index = rows.children.length;
-                    row.querySelectorAll('input').forEach(function (input) {
-                        input.name = input.name.replace(/\[\d+\]$/, '[' + index + ']');
-                        if (input.type === 'radio') { input.checked = input.value === 'green'; }
-                        else { input.value = ''; }
+                    var add = document.getElementById('osl-add-marker');
+                    function nameField(row) { return row.querySelector('input[type="text"]'); }
+                    function refresh() {
+                        var used = new Set();
+                        Array.from(rows.children).forEach(function (row) {
+                            var chosen = row.querySelector('input:checked');
+                            if (chosen && nameField(row).value.trim()) { used.add(chosen.value); }
+                        });
+                        Array.from(rows.children).forEach(function (row) {
+                            var named = Boolean(nameField(row).value.trim());
+                            var radios = Array.from(row.querySelectorAll('input[type="radio"]'));
+                            radios.forEach(function (radio) {
+                                radio.disabled = used.has(radio.value) && !(named && radio.checked);
+                            });
+                            if (!named && !radios.some(function (r) { return r.checked && !r.disabled; })) {
+                                var free = radios.find(function (r) { return !r.disabled; });
+                                if (free) { free.checked = true; }
+                            }
+                        });
+                        add.disabled = used.size >= rows.firstElementChild.querySelectorAll('input[type="radio"]').length;
+                    }
+                    rows.addEventListener('input', refresh);
+                    rows.addEventListener('change', refresh);
+                    add.addEventListener('click', function () {
+                        var empty = Array.from(rows.children).find(function (row) { return !nameField(row).value.trim(); });
+                        if (!empty) {
+                            empty = rows.lastElementChild.cloneNode(true);
+                            var index = rows.children.length;
+                            empty.querySelectorAll('input').forEach(function (input) {
+                                input.name = input.name.replace(/\[\d+\]$/, '[' + index + ']');
+                                if (input.type === 'radio') { input.checked = false; }
+                                else { input.value = ''; }
+                            });
+                            rows.appendChild(empty);
+                        }
+                        refresh();
+                        nameField(empty).focus();
                     });
-                    rows.appendChild(row);
-                    row.querySelector('input').focus();
-                });
+                    refresh();
+                })();
                 </script>
                 <hr />
                 <h3>{L_OSL_COMPETITIONS}</h3>
