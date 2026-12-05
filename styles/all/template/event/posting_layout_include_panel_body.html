@@ -907,17 +907,6 @@ document.addEventListener('DOMContentLoaded', function () {
                         <dt><label for="osl_date_{osl_result_competitions.ID}">{L_OSL_RESULT_DATE}</label></dt>
                         <dd><input class="inputbox autowidth" type="date" id="osl_date_{osl_result_competitions.ID}" name="osl_date[{osl_result_competitions.ID}]" value="{osl_result_competitions.DATE}" min="{osl_result_competitions.DATE_MIN}" max="{osl_result_competitions.DATE_MAX}" data-future-message="{L_OSL_ERR_FUTURE_DATE}" data-range-message="{L_OSL_ERR_DATE_OUT_OF_RANGE}" /></dd>
                     </dl>
-                    <!-- IF osl_result_competitions.HAS_MARKERS -->
-                    <dl>
-                        <dt><label for="osl-marker-{osl_result_competitions.ID}">{L_OSL_MARKER}</label></dt>
-                        <dd><select id="osl-marker-{osl_result_competitions.ID}" name="osl_marker[{osl_result_competitions.ID}]">
-                            <option value="">{L_OSL_MARKER_NONE}</option>
-                            <!-- BEGIN markers -->
-                            <option value="{osl_result_competitions.markers.KEY}" style="{osl_result_competitions.markers.MARKER_STYLE}"<!-- IF osl_result_competitions.markers.SELECTED --> selected="selected"<!-- ENDIF -->>{osl_result_competitions.markers.MARKER_LABEL}</option>
-                            <!-- END markers -->
-                        </select></dd>
-                    </dl>
-                    <!-- ENDIF -->
                     <!-- BEGIN osl_result_competitions.fields -->
                     <dl>
                         <dt><label for="osl_score_{osl_result_competitions.ID}_{osl_result_competitions.fields.INDEX}">{osl_result_competitions.fields.NAME} ({osl_result_competitions.fields.MIN}–{osl_result_competitions.fields.MAX})</label></dt>
@@ -943,6 +932,17 @@ document.addEventListener('DOMContentLoaded', function () {
                         </dd>
                     </dl>
                     <!-- END osl_result_competitions.fields -->
+                    <!-- IF osl_result_competitions.HAS_MARKERS -->
+                    <dl>
+                        <dt><label for="osl-marker-{osl_result_competitions.ID}">{L_OSL_MARKER}</label></dt>
+                        <dd><select id="osl-marker-{osl_result_competitions.ID}" name="osl_marker[{osl_result_competitions.ID}]">
+                            <option value="">{L_OSL_MARKER_NONE}</option>
+                            <!-- BEGIN markers -->
+                            <option value="{osl_result_competitions.markers.KEY}" style="{osl_result_competitions.markers.MARKER_STYLE}"<!-- IF osl_result_competitions.markers.SELECTED --> selected="selected"<!-- ENDIF -->>{osl_result_competitions.markers.MARKER_LABEL}</option>
+                            <!-- END markers -->
+                        </select></dd>
+                    </dl>
+                    <!-- ENDIF -->
                 </div>
                 <!-- ENDIF -->
             </div>
