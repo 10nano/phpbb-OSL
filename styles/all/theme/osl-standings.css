@@ -937,6 +937,18 @@ textarea#message.osl-reply-instructions-placeholder::-webkit-input-placeholder {
 .osl-post-results.osl-post-correction h4 {
     color: #8b4500 !important;
 }
+.osl-correction-note {
+    margin-top: 0.65em;
+    padding: 0.55em 0.8em;
+    border-inline-start: 3px solid #54768b;
+    background: #f0f5f8;
+    color: #243d4a;
+    overflow-wrap: anywhere;
+}
+.osl-correction-note-text {
+    margin-top: 0.2em;
+    white-space: pre-wrap;
+}
 
 /* Compact browser-independent league start month control. */
 #osl-league-panel .osl-month-picker {

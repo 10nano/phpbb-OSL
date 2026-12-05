@@ -48,7 +48,10 @@
             <!-- END changes -->
         </p>
         <!-- IF postrow.osl_post_corrections.HAS_COMMENT -->
-        <p><strong>{L_OSL_CORRECTION_COMMENT}:</strong> <span style="white-space:pre-wrap">{postrow.osl_post_corrections.COMMENT}</span></p>
+        <div class="osl-correction-note">
+            <strong>{postrow.osl_post_corrections.NOTE_FROM}</strong>
+            <div class="osl-correction-note-text">{postrow.osl_post_corrections.COMMENT}</div>
+        </div>
         <!-- ENDIF -->
     </div>
 </div>

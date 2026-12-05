@@ -891,7 +891,7 @@ class main_listener implements EventSubscriberInterface
             $comment = trim($this->request->variable('osl_correction_comment', '', true));
             if ($comment !== '')
             {
-                $parser->message .= "\n" . $this->language->lang('OSL_CORRECTION_COMMENT') . ': ' . $plain($comment);
+                $parser->message .= "\n\n" . $this->language->lang('OSL_CORRECTION_NOTE_FROM', $name) . "\n" . $plain($comment);
             }
         }
         $this->pending_group_change = ['league_id' => $league_id, 'user_id' => $user_id, 'group' => $group, 'editing' => $editing];
@@ -1900,6 +1900,10 @@ class main_listener implements EventSubscriberInterface
             $details = json_decode((string) $correction['changes_data'], true) ?: [];
             $entry['COMMENT'] = $this->e($details['comment'] ?? '');
             $entry['HAS_COMMENT'] = $entry['COMMENT'] !== '';
+            if ($entry['HAS_COMMENT'])
+            {
+                $entry['NOTE_FROM'] = $this->e($this->language->lang('OSL_CORRECTION_NOTE_FROM', $correction['actor_name']));
+            }
             foreach ($details['changes'] ?? $details as $change)
             {
                 $label = (string) $change['label'];
