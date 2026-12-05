@@ -161,10 +161,11 @@ var oslShowWarning = (function () {
                 </div>
                 <hr />
                 <h3>{L_OSL_MARKERS}</h3>
-                <p>{L_OSL_MARKERS_HELP}</p>
+                <p>{L_OSL_MARKERS_HELP}<br />{L_OSL_MARKERS_LIST_HELP}</p>
                 <input type="hidden" name="osl_marker_editor" value="1" />
                 <div id="osl-marker-rows">
                     <!-- BEGIN osl_marker_rows -->
+                    <!-- IF osl_marker_rows.PROTOTYPE --><template id="osl-marker-template"><!-- ENDIF -->
                     <div class="osl-marker-row">
                         <input class="inputbox autowidth" type="text" name="osl_marker_labels[{osl_marker_rows.INDEX}]" maxlength="80" aria-label="{L_OSL_MARKER_NAME}" placeholder="{L_OSL_MARKER_NAME}" value="{osl_marker_rows.LABEL}" />
                         <span class="osl-marker-palette" role="group" aria-label="{L_OSL_MARKER_COLOR}">
@@ -177,6 +178,7 @@ var oslShowWarning = (function () {
                         </span>
                         <button type="button" class="button2 osl-remove-marker">{L_OSL_MARKER_REMOVE}</button>
                     </div>
+                    <!-- IF osl_marker_rows.PROTOTYPE --></template><!-- ENDIF -->
                     <!-- END osl_marker_rows -->
                 </div>
                 <button type="button" class="button2" id="osl-add-marker">{L_OSL_MARKER_ADD}</button>
@@ -184,7 +186,9 @@ var oslShowWarning = (function () {
                 (function () {
                     var rows = document.getElementById('osl-marker-rows');
                     var add = document.getElementById('osl-add-marker');
-                    var prototype = rows.firstElementChild.cloneNode(true);
+                    var source = document.getElementById('osl-marker-template');
+                    var prototype = source.content.firstElementChild;
+                    source.remove();
                     var capacity = prototype.querySelectorAll('input[type="radio"]').length;
                     var nextIndex = rows.children.length;
                     function nameField(row) { return row.querySelector('input[type="text"]'); }
@@ -192,20 +196,22 @@ var oslShowWarning = (function () {
                         var used = new Set();
                         Array.from(rows.children).forEach(function (row) {
                             var chosen = row.querySelector('input:checked');
-                            if (chosen && nameField(row).value.trim()) { used.add(chosen.value); }
+                            if (chosen) { used.add(chosen.value); }
                         });
                         Array.from(rows.children).forEach(function (row) {
-                            var named = Boolean(nameField(row).value.trim());
                             var radios = Array.from(row.querySelectorAll('input[type="radio"]'));
-                            radios.forEach(function (radio) {
-                                radio.disabled = used.has(radio.value) && !(named && radio.checked);
-                            });
-                            if (!named && !radios.some(function (r) { return r.checked && !r.disabled; })) {
-                                var free = radios.find(function (r) { return !r.disabled; });
-                                if (free) { free.checked = true; }
+                            if (nameField(row).value.trim() && !row.querySelector('input:checked')) {
+                                var free = radios.find(function (radio) { return !used.has(radio.value); });
+                                if (free) { free.checked = true; used.add(free.value); }
                             }
                         });
-                        add.disabled = used.size >= capacity;
+                        Array.from(rows.children).forEach(function (row) {
+                            var radios = row.querySelectorAll('input[type="radio"]');
+                            radios.forEach(function (radio) {
+                                radio.disabled = used.has(radio.value) && !radio.checked;
+                            });
+                        });
+                        add.disabled = rows.children.length >= capacity;
                     }
                     rows.addEventListener('input', refresh);
                     rows.addEventListener('change', refresh);
@@ -218,17 +224,13 @@ var oslShowWarning = (function () {
                         }
                     });
                     add.addEventListener('click', function () {
-                        var empty = Array.from(rows.children).find(function (row) { return !nameField(row).value.trim(); });
-                        if (!empty) {
-                            empty = prototype.cloneNode(true);
-                            var index = nextIndex++;
-                            empty.querySelectorAll('input').forEach(function (input) {
-                                input.name = input.name.replace(/\[\d+\]$/, '[' + index + ']');
-                                if (input.type === 'radio') { input.checked = false; }
-                                else { input.value = ''; }
-                            });
-                            rows.appendChild(empty);
-                        }
+                        if (rows.children.length >= capacity) { return; }
+                        var empty = prototype.cloneNode(true);
+                        var index = nextIndex++;
+                        empty.querySelectorAll('input').forEach(function (input) {
+                            input.name = input.name.replace(/\[\d+\]$/, '[' + index + ']');
+                        });
+                        rows.appendChild(empty);
                         refresh();
                         nameField(empty).focus();
                     });

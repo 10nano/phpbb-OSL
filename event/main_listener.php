@@ -471,7 +471,7 @@ class main_listener implements EventSubscriberInterface
         return $exists;
     }
 
-    protected function marker_options(array $league): array
+    protected function marker_options(array $league, bool $include_empty = false): array
     {
         if (!$this->request->is_set_post('osl_marker_labels') && !$this->request->is_set_post('osl_marker_editor'))
         {
@@ -482,7 +482,7 @@ class main_listener implements EventSubscriberInterface
         foreach ($this->request->variable('osl_marker_labels', [''], true) as $index => $label)
         {
             $label = trim(html_entity_decode($label, ENT_QUOTES, 'UTF-8'));
-            if ($label !== '')
+            if ($include_empty || $label !== '')
             {
                 $options[] = ['label' => $label, 'color' => $colors[$index] ?? ''];
             }
@@ -538,15 +538,14 @@ class main_listener implements EventSubscriberInterface
                     : ($league['reply_instructions'] ?? '')),
             ]);
             $definitions = [];
-            $marker_rows = $this->marker_options($league ?? []);
-            $free_colors = array_diff(array_keys(result_markers::PALETTE), array_column($marker_rows, 'color'));
-            if ($free_colors)
-            {
-                $marker_rows[] = ['label' => '', 'color' => reset($free_colors)];
-            }
+            $marker_rows = $this->marker_options($league ?? [], true);
+            $prototype_index = count($marker_rows);
+            $marker_rows[] = ['label' => '', 'color' => ''];
             foreach ($marker_rows as $index => $option)
             {
-                $this->template->assign_block_vars('osl_marker_rows', ['INDEX' => $index, 'LABEL' => $this->e($option['label'])]);
+                $this->template->assign_block_vars('osl_marker_rows', [
+                    'INDEX' => $index, 'LABEL' => $this->e($option['label']), 'PROTOTYPE' => $index === $prototype_index,
+                ]);
                 foreach (result_markers::PALETTE as $color => $pair)
                 {
                     $this->template->assign_block_vars('osl_marker_rows.colors', [

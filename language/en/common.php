@@ -12,7 +12,8 @@ if (empty($lang) || !is_array($lang))
 
 $lang = array_merge($lang, [
     'OSL_MARKERS' => 'Colour-coded results',
-    'OSL_MARKERS_HELP' => 'Enter an option name and choose any available colour. Each colour can be assigned only once. Empty rows are ignored. Participants may select one option for all series of their result in each discipline.',
+    'OSL_MARKERS_HELP' => 'Enter an option name and choose any available colour.',
+    'OSL_MARKERS_LIST_HELP' => 'This creates a list for the participant to choose from.',
     'OSL_ERR_MARKER_COLOR_USED' => 'Two or more options have the same colour. Choose a different colour for each option.',
     'OSL_MARKER' => 'Result label',
     'OSL_MARKER_NAME' => 'Option name',

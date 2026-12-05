@@ -12,7 +12,8 @@ if (empty($lang) || !is_array($lang))
 
 $lang = array_merge($lang, [
     'OSL_MARKERS' => 'Kolorowe oznaczenia wyników',
-    'OSL_MARKERS_HELP' => 'Wpisz nazwę opcji i wybierz dowolny wolny kolor. Każdy kolor można przypisać tylko raz. Puste wiersze są pomijane. Zawodnik może wybrać jedno oznaczenie dla wszystkich serii swojego wyniku w danej konkurencji.',
+    'OSL_MARKERS_HELP' => 'Wpisz nazwę opcji i wybierz dowolny wolny kolor.',
+    'OSL_MARKERS_LIST_HELP' => 'Powstanie lista wyboru dla zawodnika.',
     'OSL_ERR_MARKER_COLOR_USED' => 'Co najmniej dwie opcje mają ten sam kolor. Wybierz dla każdej inny kolor z palety.',
     'OSL_MARKER' => 'Oznaczenie wyniku',
     'OSL_MARKER_NAME' => 'Nazwa opcji',
