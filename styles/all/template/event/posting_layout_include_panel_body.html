@@ -904,7 +904,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 </label>
                 <div class="osl-result-fields"<!-- IF not osl_result_competitions.SELECTED --> style="display:none"<!-- ENDIF -->>
                     <dl>
-                        <dt class="osl-result-label-end"><label for="osl_date_{osl_result_competitions.ID}">{L_OSL_RESULT_DATE}<br />{L_OSL_RESULT_DATE_DETAIL}</label></dt>
+                        <dt><label for="osl_date_{osl_result_competitions.ID}">{L_OSL_RESULT_DATE}<br />{L_OSL_RESULT_DATE_DETAIL}</label></dt>
                         <dd><input class="inputbox autowidth" type="date" id="osl_date_{osl_result_competitions.ID}" name="osl_date[{osl_result_competitions.ID}]" value="{osl_result_competitions.DATE}" min="{osl_result_competitions.DATE_MIN}" max="{osl_result_competitions.DATE_MAX}" data-future-message="{L_OSL_ERR_FUTURE_DATE}" data-range-message="{L_OSL_ERR_DATE_OUT_OF_RANGE}" /></dd>
                     </dl>
                     <!-- BEGIN osl_result_competitions.fields -->
@@ -934,7 +934,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <!-- END osl_result_competitions.fields -->
                     <!-- IF osl_result_competitions.HAS_MARKERS -->
                     <dl>
-                        <dt class="osl-result-label-end"><label for="osl-marker-{osl_result_competitions.ID}">{L_OSL_CHOOSE_FROM_LIST}</label></dt>
+                        <dt><label for="osl-marker-{osl_result_competitions.ID}">{L_OSL_CHOOSE_FROM_LIST}</label></dt>
                         <dd><select id="osl-marker-{osl_result_competitions.ID}" name="osl_marker[{osl_result_competitions.ID}]">
                             <option value="">{L_OSL_MARKER_NONE}</option>
                             <!-- BEGIN markers -->
