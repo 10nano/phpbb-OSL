@@ -18,6 +18,7 @@ $lang = array_merge($lang, [
     'OSL_MARKER' => 'Result label',
     'OSL_MARKER_NAME' => 'Option name',
     'OSL_MARKER_COLOR' => 'Option colour',
+    'OSL_MARKER_HEX' => 'Colour code for BBCode',
     'OSL_MARKER_ADD' => 'Add option',
     'OSL_MARKER_REMOVE' => 'Remove option',
     'OSL_MARKER_NONE' => 'No label',

@@ -172,11 +172,12 @@ var oslShowWarning = (function () {
                         <span class="osl-marker-palette" role="group" aria-label="{L_OSL_MARKER_COLOR}">
                             <!-- BEGIN colors -->
                             <label title="{osl_marker_rows.colors.NAME}" style="--osl-bg:{osl_marker_rows.colors.BG};--osl-fg:{osl_marker_rows.colors.FG}">
-                                <input type="radio" name="osl_marker_colors[{osl_marker_rows.INDEX}]" value="{osl_marker_rows.colors.KEY}" aria-label="{osl_marker_rows.colors.NAME}"<!-- IF osl_marker_rows.colors.CHECKED --> checked="checked"<!-- ENDIF --> />
+                                <input type="radio" name="osl_marker_colors[{osl_marker_rows.INDEX}]" value="{osl_marker_rows.colors.KEY}" data-hex="{osl_marker_rows.colors.BG}" aria-label="{osl_marker_rows.colors.NAME}"<!-- IF osl_marker_rows.colors.CHECKED --> checked="checked"<!-- ENDIF --> />
                                 <span aria-hidden="true">✓</span>
                             </label>
                             <!-- END colors -->
                         </span>
+                        <output class="osl-marker-hex" aria-label="{L_OSL_MARKER_HEX}" title="{L_OSL_MARKER_HEX}"></output>
                         <button type="button" class="button2 osl-remove-marker">{L_OSL_MARKER_REMOVE}</button>
                     </div>
                     <!-- IF osl_marker_rows.PROTOTYPE --></template><!-- ENDIF -->
@@ -208,6 +209,8 @@ var oslShowWarning = (function () {
                         });
                         Array.from(rows.children).forEach(function (row) {
                             var radios = row.querySelectorAll('input[type="radio"]');
+                            var chosen = row.querySelector('input:checked');
+                            row.querySelector('.osl-marker-hex').textContent = chosen ? chosen.dataset.hex.toUpperCase() : '';
                             radios.forEach(function (radio) {
                                 radio.disabled = used.has(radio.value) && !radio.checked;
                             });

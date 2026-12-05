@@ -949,7 +949,8 @@ textarea#message.osl-reply-instructions-placeholder::-webkit-input-placeholder {
     margin-top: 0.2em;
     white-space: pre-wrap;
 }
-.osl-marker-row { display: flex; align-items: center; flex-wrap: wrap; gap: .6em; margin: .55em 0; }
+.osl-marker-row { display: flex; align-items: center; flex-wrap: wrap; gap: .6em 1em; margin: .55em 0; }
+.osl-marker-hex { min-width: 7ch; font-family: monospace; user-select: all; }
 .osl-marker-palette { display: grid; grid-template-columns: repeat(6, 1.65em); gap: .25em; }
 .osl-marker-palette label { position: relative; margin: 0; cursor: pointer; }
 .osl-marker-palette input { position: absolute; opacity: 0; }
