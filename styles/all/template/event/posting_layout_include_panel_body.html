@@ -159,6 +159,7 @@ var oslShowWarning = (function () {
                     <textarea class="inputbox osl-form-input osl-instructions-input" id="osl_declaration_text" name="osl_declaration_text" rows="6" maxlength="10000">
 {OSL_DECLARATION_CONFIG_TEXT}</textarea>
                 </div>
+                <!-- IF S_OSL_SHOW_MARKER_EDITOR -->
                 <hr />
                 <h3><span id="osl-markers-heading" data-warning="{L_OSL_MARKERS_LOCK_WARNING}">{L_OSL_MARKERS}</span></h3>
                 <p>{L_OSL_MARKERS_HELP}<br />{L_OSL_MARKERS_LIST_HELP}</p>
@@ -259,6 +260,7 @@ var oslShowWarning = (function () {
                     });
                 })();
                 </script>
+                <!-- ENDIF -->
                 <hr />
                 <h3>{L_OSL_COMPETITIONS}</h3>
                 <p>{L_OSL_COMPETITIONS_HELP}</p>

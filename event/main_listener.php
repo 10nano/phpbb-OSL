@@ -564,6 +564,7 @@ class main_listener implements EventSubscriberInterface
                 $marker_rows = json_decode($league['marker_options'] ?? '', true) ?: [];
             }
             $prototype_index = count($marker_rows);
+            $this->template->assign_var('S_OSL_SHOW_MARKER_EDITOR', !$league || !empty($marker_rows));
             $marker_rows[] = ['label' => '', 'color' => ''];
             foreach ($marker_rows as $index => $option)
             {
