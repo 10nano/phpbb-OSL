@@ -20,6 +20,7 @@ class main_listener implements EventSubscriberInterface
     protected $controller_helper;
     protected $pending_group_change = null;
     protected $correction_comment = '';
+    protected $protected_result_post = null;
     protected $cached_leagues = [];
     protected $cached_rounds = [];
     protected $cached_standings = [];
@@ -63,8 +64,12 @@ class main_listener implements EventSubscriberInterface
             'core.user_setup' => 'load_language_on_setup',
             'core.viewforum_modify_page_title' => 'viewforum_add_creator_management_link',
             'core.posting_modify_template_vars' => 'posting_modify_template_vars',
+            'core.posting_modify_post_data' => 'remember_result_post_content',
             'core.posting_modify_message_text' => 'prepare_group_change_post',
-            'core.posting_modify_submit_post_before' => 'submit_group_change_as_reply',
+            'core.posting_modify_submit_post_before' => [
+                ['submit_group_change_as_reply', 1],
+                ['preserve_result_post_content', 0],
+            ],
             'core.posting_modify_submission_errors' => 'posting_validate_submission',
             'core.submit_post_end' => 'submit_post_save_data',
             'core.delete_posts_after' => 'delete_posts_remove_results',
@@ -143,6 +148,47 @@ class main_listener implements EventSubscriberInterface
         {
             $event['s_cannot_edit'] = false;
         }
+    }
+
+    public function remember_result_post_content($event)
+    {
+        $this->protected_result_post = null;
+        if ($event['mode'] !== 'edit')
+        {
+            return;
+        }
+        $post = $event['post_data'];
+        $league = $this->get_cached_league((int) $event['topic_id']);
+        if ($league && $this->can_edit_league_result($post, $league))
+        {
+            // Capture the stored values before phpBB reads the editing form.
+            $this->protected_result_post = $post;
+        }
+    }
+
+    public function preserve_result_post_content($event)
+    {
+        $post = $this->protected_result_post;
+        if (!$post || $event['mode'] !== 'edit' || (int) $event['post_id'] !== (int) $post['post_id'])
+        {
+            return;
+        }
+        $post_data = $event['post_data'];
+        $post_data['post_subject'] = $post['post_subject'];
+        $event['post_data'] = $post_data;
+        // phpBB writes the checksum and formatting flags even for an unchanged message.
+        $event['data'] = array_replace($event['data'], [
+            'message' => $post['post_text'],
+            'message_md5' => $post['post_checksum'],
+            'bbcode_uid' => $post['bbcode_uid'],
+            'bbcode_bitfield' => $post['bbcode_bitfield'],
+            'enable_bbcode' => $post['enable_bbcode'],
+            'enable_smilies' => $post['enable_smilies'],
+            'enable_urls' => $post['enable_magic_url'],
+            'enable_sig' => $post['enable_sig'],
+        ]);
+        $event['update_message'] = false;
+        $event['update_subject'] = false;
     }
 
     protected function e($value): string
@@ -606,7 +652,7 @@ class main_listener implements EventSubscriberInterface
         // phpBB reads SHOW_PANEL from page_data after this event.
         // Default to the results tab for a new reply, but preserve any
         // explicitly selected tab when the form is submitted again.
-        if ($mode === 'reply' && $this->request->variable('show_panel', '') === '')
+        if ($can_move_result || ($mode === 'reply' && $this->request->variable('show_panel', '') === ''))
         {
             $page_data = $event['page_data'];
             $page_data['SHOW_PANEL'] = 'osl-result-panel';
