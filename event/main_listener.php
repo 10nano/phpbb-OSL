@@ -19,6 +19,7 @@ class main_listener implements EventSubscriberInterface
     protected $creator_permissions;
     protected $controller_helper;
     protected $pending_group_change = null;
+    protected $correction_comment = '';
     protected $cached_leagues = [];
     protected $cached_rounds = [];
     protected $cached_standings = [];
@@ -596,6 +597,8 @@ class main_listener implements EventSubscriberInterface
             'OSL_DECLARATION_TEXT' => $this->e((string) ($league['declaration_text'] ?? '')),
             'OSL_DECLARATION_HASH' => hash('sha256', (string) ($league['declaration_text'] ?? '')),
             'S_OSL_CAN_SUBMIT_RESULT' => true,
+            'S_OSL_CORRECTION_COMMENT' => $can_move_result,
+            'OSL_COMMENT_VALUE' => $can_move_result ? $this->request->variable('osl_correction_comment', '', true) : '',
             'S_OSL_HAS_GROUPS' => (bool) $league['groups_enabled'],
             'OSL_SHOOTER_GROUP' => $this->e($group),
         ]);
@@ -837,6 +840,14 @@ class main_listener implements EventSubscriberInterface
             return;
         }
         $parser->message = $message . "\n" . $this->language->lang('OSL_GROUP_POST_DATE', $date->format('d.m.Y'), $date->format('H:i'));
+        if ($editing && $this->can_edit_league_result($post, $league))
+        {
+            $comment = trim($this->request->variable('osl_correction_comment', '', true));
+            if ($comment !== '')
+            {
+                $parser->message .= "\n" . $this->language->lang('OSL_CORRECTION_COMMENT') . ': ' . $plain($comment);
+            }
+        }
         $this->pending_group_change = ['league_id' => $league_id, 'user_id' => $user_id, 'group' => $group, 'editing' => $editing];
     }
 
@@ -1038,6 +1049,8 @@ class main_listener implements EventSubscriberInterface
             $can_move_result = $saved_in_this_post && $this->can_edit_league_result(
                 array_replace($data, ['forum_id' => $forum_id, 'post_id' => $post_id]), $league
             );
+            $this->correction_comment = $can_move_result
+                ? trim($this->request->variable('osl_correction_comment', '', true)) : '';
             $shooter_id = $mode === 'edit' ? (int) ($data['poster_id'] ?? 0) : (int) $this->user->data['user_id'];
             $own_result = $shooter_id === (int) $this->user->data['user_id'];
             // Existing selections can be absent when the declaration fieldset is
@@ -1367,10 +1380,23 @@ class main_listener implements EventSubscriberInterface
         $result_saved_usec = (int) (($real_saved_time - $result_saved_at) * 1000000);
         $correction_changes = [];
         $this->db->sql_transaction('begin');
+        if ($this->correction_comment !== '' && $selected && $league['groups_enabled'])
+        {
+            $old_group = $this->get_shooter_group((int) $league['league_id'], $shooter_id);
+            if ($group !== $old_group)
+            {
+                $correction_changes[] = ['kind' => 'group', 'label' => '', 'before' => $old_group, 'after' => $group];
+            }
+        }
         foreach ($old as $comp_id => $row)
         {
             if (!in_array($comp_id, $selected, true))
             {
+                if ($this->correction_comment !== '' && isset($league['competitions'][$comp_id]))
+                {
+                    $correction_changes[] = ['label' => $league['competitions'][$comp_id]['title'],
+                        'before' => $row['total_score'], 'after' => '–'];
+                }
                 $this->db->sql_query('DELETE FROM ' . $this->results_table . ' WHERE result_id = ' . (int) $row['result_id']);
             }
         }
@@ -1458,7 +1484,10 @@ class main_listener implements EventSubscriberInterface
                     'actor_name' => (string) $this->user->data['username'],
                     'own_result' => $own_result ? 1 : 0,
                     'changed_at' => $result_updated_at,
-                    'changes_data' => json_encode($correction_changes, JSON_UNESCAPED_UNICODE),
+                    'changes_data' => json_encode($this->correction_comment === '' ? $correction_changes : [
+                        'changes' => $correction_changes,
+                        'comment' => html_entity_decode($this->correction_comment, ENT_QUOTES, 'UTF-8'),
+                    ], JSON_UNESCAPED_UNICODE),
                 ]));
         }
         // Changing the user's club affects all previous results in this league,
@@ -1822,9 +1851,16 @@ class main_listener implements EventSubscriberInterface
                 'DATE' => $this->e($this->language->lang('OSL_GROUP_POST_DATE', $date->format('d.m.Y'), $date->format('H:i'))),
                 'changes' => [],
             ];
-            foreach (json_decode((string) $correction['changes_data'], true) ?: [] as $change)
+            $details = json_decode((string) $correction['changes_data'], true) ?: [];
+            $entry['COMMENT'] = $this->e($details['comment'] ?? '');
+            $entry['HAS_COMMENT'] = $entry['COMMENT'] !== '';
+            foreach ($details['changes'] ?? $details as $change)
             {
                 $label = (string) $change['label'];
+                if (($change['kind'] ?? '') === 'group')
+                {
+                    $label = $this->language->lang('OSL_COL_GROUP');
+                }
                 if (($change['kind'] ?? '') === 'date')
                 {
                     $label .= ' – ' . $this->language->lang('OSL_POST_MATCH_DATE');

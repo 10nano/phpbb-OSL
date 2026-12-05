@@ -831,6 +831,12 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
             <!-- END osl_result_competitions -->
             </fieldset>
+            <!-- IF S_OSL_CORRECTION_COMMENT -->
+            <dl>
+                <dt><label for="osl_correction_comment">{L_OSL_CORRECTION_COMMENT}</label></dt>
+                <dd><textarea class="inputbox" id="osl_correction_comment" name="osl_correction_comment" rows="2">{OSL_COMMENT_VALUE}</textarea></dd>
+            </dl>
+            <!-- ENDIF -->
             <div class="osl-result-action-row">
                 <p class="osl-result-back"><a class="osl-result-back-button" href="{U_VIEW_FORUM}">&lt; {L_OSL_CREATORS_BACK}</a></p>
                 <div class="osl-submit-row">

@@ -47,6 +47,9 @@
             {L_OSL_CORRECTION_CHANGED} {postrow.osl_post_corrections.changes.LABEL}: <strong>{postrow.osl_post_corrections.changes.BEFORE} → {postrow.osl_post_corrections.changes.AFTER}</strong><br />
             <!-- END changes -->
         </p>
+        <!-- IF postrow.osl_post_corrections.HAS_COMMENT -->
+        <p><strong>{L_OSL_CORRECTION_COMMENT}:</strong> <span style="white-space:pre-wrap">{postrow.osl_post_corrections.COMMENT}</span></p>
+        <!-- ENDIF -->
     </div>
 </div>
 <!-- END postrow.osl_post_corrections -->

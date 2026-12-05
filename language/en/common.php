@@ -133,6 +133,7 @@ $lang = array_merge($lang, [
     'OSL_CORRECTION_OWN' => 'Correction of own result',
     'OSL_CORRECTION_OTHER' => 'Result corrected by %s',
     'OSL_CORRECTION_CHANGED' => 'Changed',
+    'OSL_CORRECTION_COMMENT' => 'Correction comment',
     'OSL_GROUP_NOTICE_HEADING' => 'Group change',
     'OSL_GROUP_POST_ADDED' => 'User %1$s added their group “%2$s”.',
     'OSL_GROUP_POST_CHANGED' => 'User %1$s changed their group from “%2$s” to “%3$s”.',
