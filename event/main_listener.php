@@ -73,6 +73,7 @@ class main_listener implements EventSubscriberInterface
             'core.posting_modify_submission_errors' => 'posting_validate_submission',
             'core.submit_post_end' => 'submit_post_save_data',
             'core.delete_posts_after' => 'delete_posts_remove_results',
+            'core.handle_post_delete_conditions' => 'warn_before_deleting_league_rules',
             'core.delete_topics_after_query' => 'delete_topics_remove_leagues',
             'core.viewtopic_get_post_data' => 'viewtopic_pin_league_rules',
             'core.viewtopic_modify_post_data' => 'viewtopic_preload_league_data',
@@ -1546,6 +1547,22 @@ class main_listener implements EventSubscriberInterface
                 ' AND user_id = ' . $shooter_id);
         }
         $this->db->sql_transaction('commit');
+    }
+
+    public function warn_before_deleting_league_rules($event)
+    {
+        $post = $event['post_data'];
+        if ((int) $event['post_id'] !== (int) $post['topic_first_post_id']
+            || !$this->get_cached_league((int) $event['topic_id']))
+        {
+            return;
+        }
+
+        // Match phpBB's delete_topic decision, including posts hidden from the viewer.
+        $post_count = (int) $post['topic_posts_approved'] + (int) $post['topic_posts_unapproved']
+            + (int) $post['topic_posts_softdeleted'];
+        $only_post = $post['topic_first_post_id'] === $post['topic_last_post_id'] && $post_count === 1;
+        $this->language->add_lang($only_post ? 'delete_rules_only_post' : 'delete_rules_with_replies', 'tennano/osl');
     }
 
     public function delete_posts_remove_results($event)
