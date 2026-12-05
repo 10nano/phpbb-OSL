@@ -473,7 +473,7 @@ class main_listener implements EventSubscriberInterface
 
     protected function marker_options(array $league): array
     {
-        if (!$this->request->is_set_post('osl_marker_labels'))
+        if (!$this->request->is_set_post('osl_marker_labels') && !$this->request->is_set_post('osl_marker_editor'))
         {
             return json_decode($league['marker_options'] ?? '', true) ?: [];
         }

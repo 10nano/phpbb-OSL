@@ -9,9 +9,6 @@ class result_markers
         'green' => ['#178342', '#ffffff'], 'yellow' => ['#ffdf40', '#000000'],
         'blue' => ['#2355a0', '#ffffff'], 'red' => ['#a72e36', '#ffffff'],
         'orange' => ['#ff963f', '#000000'], 'purple' => ['#66358a', '#ffffff'],
-        'teal' => ['#006b70', '#ffffff'], 'pink' => ['#f3a5cc', '#000000'],
-        'brown' => ['#70452e', '#ffffff'], 'gray' => ['#555555', '#ffffff'],
-        'black' => ['#222222', '#ffffff'], 'white' => ['#ffffff', '#000000'],
     ];
 
     public static function choices(array $league, string $saved): array

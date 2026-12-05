@@ -18,6 +18,7 @@ $lang = array_merge($lang, [
     'OSL_MARKER_NAME' => 'Nazwa opcji',
     'OSL_MARKER_COLOR' => 'Kolor opcji',
     'OSL_MARKER_ADD' => 'Dodaj opcję',
+    'OSL_MARKER_REMOVE' => 'Usuń opcję',
     'OSL_MARKER_NONE' => 'Bez oznaczenia',
     'OSL_ERR_MARKER' => 'Sprawdź oznaczenie wyniku. Każda opcja musi mieć nazwę do 80 znaków i kolor z palety.',
     'OSL_COLOR_GREEN' => 'Zielony',

@@ -162,6 +162,7 @@ var oslShowWarning = (function () {
                 <hr />
                 <h3>{L_OSL_MARKERS}</h3>
                 <p>{L_OSL_MARKERS_HELP}</p>
+                <input type="hidden" name="osl_marker_editor" value="1" />
                 <div id="osl-marker-rows">
                     <!-- BEGIN osl_marker_rows -->
                     <div class="osl-marker-row">
@@ -174,6 +175,7 @@ var oslShowWarning = (function () {
                             </label>
                             <!-- END colors -->
                         </span>
+                        <button type="button" class="button2 osl-remove-marker">{L_OSL_MARKER_REMOVE}</button>
                     </div>
                     <!-- END osl_marker_rows -->
                 </div>
@@ -182,6 +184,9 @@ var oslShowWarning = (function () {
                 (function () {
                     var rows = document.getElementById('osl-marker-rows');
                     var add = document.getElementById('osl-add-marker');
+                    var prototype = rows.firstElementChild.cloneNode(true);
+                    var capacity = prototype.querySelectorAll('input[type="radio"]').length;
+                    var nextIndex = rows.children.length;
                     function nameField(row) { return row.querySelector('input[type="text"]'); }
                     function refresh() {
                         var used = new Set();
@@ -200,15 +205,23 @@ var oslShowWarning = (function () {
                                 if (free) { free.checked = true; }
                             }
                         });
-                        add.disabled = used.size >= rows.firstElementChild.querySelectorAll('input[type="radio"]').length;
+                        add.disabled = used.size >= capacity;
                     }
                     rows.addEventListener('input', refresh);
                     rows.addEventListener('change', refresh);
+                    rows.addEventListener('click', function (event) {
+                        var remove = event.target.closest('.osl-remove-marker');
+                        if (remove) {
+                            remove.closest('.osl-marker-row').remove();
+                            refresh();
+                            add.focus();
+                        }
+                    });
                     add.addEventListener('click', function () {
                         var empty = Array.from(rows.children).find(function (row) { return !nameField(row).value.trim(); });
                         if (!empty) {
-                            empty = rows.lastElementChild.cloneNode(true);
-                            var index = rows.children.length;
+                            empty = prototype.cloneNode(true);
+                            var index = nextIndex++;
                             empty.querySelectorAll('input').forEach(function (input) {
                                 input.name = input.name.replace(/\[\d+\]$/, '[' + index + ']');
                                 if (input.type === 'radio') { input.checked = false; }
