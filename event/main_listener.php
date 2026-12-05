@@ -539,9 +539,12 @@ class main_listener implements EventSubscriberInterface
         {
             return;
         }
+        $can_move_result = $mode === 'edit' && $this->can_edit_league_result(
+            array_replace($data, ['forum_id' => $forum_id, 'post_id' => $post_id]), $league
+        );
         $can_edit_others = $this->auth->acl_get('m_edit', $forum_id)
             || $this->auth->acl_get('a_')
-            || $this->can_edit_league_result($data, $league);
+            || $can_move_result;
         $is_own = $mode !== 'edit' || (int) ($data['poster_id'] ?? 0) === (int) $this->user->data['user_id'];
         if (!$can_edit_others && !$is_own)
         {
@@ -632,8 +635,16 @@ class main_listener implements EventSubscriberInterface
                 : $today;
             $date = $is_submitted ? ($posted_dates[$comp_id] ?? $default_date)
                 : ($saved ? $this->format_date((int) $saved['round_date']) : $default_date);
-            // Keep historical result edits within their original round.
             $current_bounds = $editing_existing ? $chosen_bounds : ($windows['rounds'][$current_round] ?? null);
+            if ($editing_existing && $can_move_result && $windows['rounds'])
+            {
+                $current_bounds = [
+                    'start_ts' => $windows['rounds'][1]['start_ts'],
+                    'end_ts' => $windows['rounds'][count($windows['rounds'])]['end_ts'],
+                ];
+            }
+            $current_date_min = $current_bounds ? $this->format_date((int) $current_bounds['start_ts']) : '';
+            $current_date_max = $current_bounds ? $this->format_date(min((int) $current_bounds['end_ts'], $now)) : '';
             $previous_bounds = $windows['rounds'][$previous_round] ?? null;
             $previous_date_min = $previous_bounds
                 ? $this->format_date($this->previous_round_earliest_date($previous_bounds, (int) ($league['extension_days'] ?? 0)))
@@ -649,14 +660,15 @@ class main_listener implements EventSubscriberInterface
                 'PREVIOUS_REPORTED' => !$can_previous,
                 'CURRENT_ALLOWED' => $editing_existing || $can_current,
                 'PREVIOUS_ALLOWED' => $can_previous,
-                'CURRENT_START' => $current_bounds ? $this->format_date((int) $current_bounds['start_ts']) : '',
-                'CURRENT_END' => $current_bounds ? $this->format_date(min((int) $current_bounds['end_ts'], $now)) : '',
+                'CURRENT_START' => $current_date_min,
+                'CURRENT_END' => $current_date_max,
                 'TODAY' => $today,
                 'PREVIOUS_START' => $previous_date_min,
                 'PREVIOUS_END' => $previous_bounds ? $this->format_date(min((int) $previous_bounds['end_ts'], $now)) : '',
-                'DATE_MIN' => $use_previous && !$editing_existing ? $previous_date_min
-                    : ($chosen_bounds ? $this->format_date((int) $chosen_bounds['start_ts']) : ''),
-                'DATE_MAX' => $chosen_bounds ? $this->format_date(min((int) $chosen_bounds['end_ts'], $now)) : $today,
+                'DATE_MIN' => $use_previous ? $previous_date_min : $current_date_min,
+                'DATE_MAX' => $use_previous && $previous_bounds
+                    ? $this->format_date(min((int) $previous_bounds['end_ts'], $now))
+                    : ($current_date_max ?: $today),
                 'DATE' => $this->e($date),
             ]);
             foreach ($competition['fields_schema'] as $index => $field)
@@ -1023,6 +1035,9 @@ class main_listener implements EventSubscriberInterface
             $today = $this->format_date($now);
             $windows = $this->manager->get_submission_periods($league, $now);
             $saved_in_this_post = $mode === 'edit' ? $this->result_by_post($post_id) : [];
+            $can_move_result = $saved_in_this_post && $this->can_edit_league_result(
+                array_replace($data, ['forum_id' => $forum_id, 'post_id' => $post_id]), $league
+            );
             $shooter_id = $mode === 'edit' ? (int) ($data['poster_id'] ?? 0) : (int) $this->user->data['user_id'];
             $own_result = $shooter_id === (int) $this->user->data['user_id'];
             // Existing selections can be absent when the declaration fieldset is
@@ -1067,9 +1082,7 @@ class main_listener implements EventSubscriberInterface
                 {
                     if (isset($saved_in_this_post[$id]))
                     {
-                        // Existing results may be corrected without reopening closed rounds;
-                        // editing a post must not move that result to another round.
-                        if ($round !== (int) $saved_in_this_post[$id]['round_index'])
+                        if (!$can_move_result && $round !== (int) $saved_in_this_post[$id]['round_index'])
                         {
                             $errors[] = $this->e($comp['title']) . ': ' . $this->language->lang('OSL_ERR_PERIOD_CLOSED');
                         }
@@ -1104,8 +1117,11 @@ class main_listener implements EventSubscriberInterface
                         WHERE league_id = ' . (int) $league['league_id'] . '
                         AND competition_id = ' . $id . '
                         AND user_id = ' . $shooter_id . '
-                        AND round_index = ' . $round . '
-                        AND post_id <> ' . $post_id;
+                        AND round_index = ' . $round;
+                    if (isset($saved_in_this_post[$id]))
+                    {
+                        $sql .= ' AND result_id <> ' . (int) $saved_in_this_post[$id]['result_id'];
+                    }
                     $res = $this->db->sql_query_limit($sql, 1);
                     $duplicate = $this->db->sql_fetchrow($res);
                     $this->db->sql_freeresult($res);
@@ -1328,16 +1344,21 @@ class main_listener implements EventSubscriberInterface
             ? trim($this->request->variable('osl_shooter_group', '', true))
             : '';
 
-        // Defense in depth: never change stored results if a selected date is invalid or future.
+        // Resolve all destination rounds before changing any stored results.
         $result_updated_at = $this->osl_now();
         $today = $this->format_date($result_updated_at);
+        $result_periods = [];
         foreach ($selected as $comp_id)
         {
             $date = $this->parse_date((string) ($dates[$comp_id] ?? ''), true);
-            if (!$date || $this->format_date($date) > $today)
+            $round = $date ? $this->manager->get_round_index_for_date(
+                $date, (int) $league['start_date'], (int) $league['duration_months']
+            ) : 0;
+            if (!$round || $this->format_date($date) > $today)
             {
                 return;
             }
+            $result_periods[$comp_id] = [$date, $round];
         }
 
         // Keep a precise real save order, independent of phpBB post edits.
@@ -1359,8 +1380,7 @@ class main_listener implements EventSubscriberInterface
             {
                 continue;
             }
-            $date = $this->parse_date((string) ($dates[$comp_id] ?? ''), true);
-            $round = $this->manager->get_round_index_for_date($date, (int) $league['start_date'], (int) $league['duration_months']);
+            [$date, $round] = $result_periods[$comp_id];
             $score_map = [];
             $tenx_map = [];
             $total = 0.0;
