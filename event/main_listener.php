@@ -231,7 +231,7 @@ class main_listener implements EventSubscriberInterface
         {
             return $first;
         }
-        $res = $this->db->sql_query('SELECT topic_first_post_id FROM ' . TOPICS_TABLE . ' WHERE topic_id = ' . $topic_id);
+        $res = $this->db->sql_query('SELECT topic_first_post_id FROM ' . TOPICS_TABLE . ' WHERE ' . $this->db->sql_in_set('topic_id', [$topic_id]));
         $row = $this->db->sql_fetchrow($res);
         $this->db->sql_freeresult($res);
         return (int) ($row['topic_first_post_id'] ?? 0);
@@ -408,7 +408,7 @@ class main_listener implements EventSubscriberInterface
 
     protected function result_by_post(int $post_id): array
     {
-        $res = $this->db->sql_query('SELECT * FROM ' . $this->results_table . ' WHERE post_id = ' . $post_id);
+        $res = $this->db->sql_query('SELECT * FROM ' . $this->results_table . ' WHERE ' . $this->db->sql_in_set('post_id', [$post_id]));
         $results = [];
         while ($row = $this->db->sql_fetchrow($res))
         {
@@ -427,9 +427,9 @@ class main_listener implements EventSubscriberInterface
         }
 
         $sql = 'SELECT competition_id FROM ' . $this->results_table . '
-            WHERE league_id = ' . $league_id . '
-            AND user_id = ' . $user_id . '
-            AND round_index = ' . $round_index;
+            WHERE ' . $this->db->sql_in_set('league_id', [$league_id]) . '
+            AND ' . $this->db->sql_in_set('user_id', [$user_id]) . '
+            AND ' . $this->db->sql_in_set('round_index', [$round_index]);
         $res = $this->db->sql_query($sql);
         $reported = [];
         while ($row = $this->db->sql_fetchrow($res))
@@ -449,8 +449,8 @@ class main_listener implements EventSubscriberInterface
             return '';
         }
         $sql = 'SELECT shooter_group FROM ' . $this->results_table .
-            ' WHERE league_id = ' . $league_id .
-            ' AND user_id = ' . $user_id .
+            ' WHERE ' . $this->db->sql_in_set('league_id', [$league_id]) .
+            ' AND ' . $this->db->sql_in_set('user_id', [$user_id]) .
             ' ORDER BY result_id DESC';
         $res = $this->db->sql_query_limit($sql, 1);
         $row = $this->db->sql_fetchrow($res);
@@ -460,10 +460,10 @@ class main_listener implements EventSubscriberInterface
 
     protected function league_has_results(int $league_id, int $competition_id = 0): bool
     {
-        $where = ' WHERE league_id = ' . $league_id;
+        $where = ' WHERE ' . $this->db->sql_in_set('league_id', [$league_id]);
         if ($competition_id)
         {
-            $where .= ' AND competition_id = ' . $competition_id;
+            $where .= ' AND ' . $this->db->sql_in_set('competition_id', [$competition_id]);
         }
         $res = $this->db->sql_query_limit('SELECT result_id FROM ' . $this->results_table . $where, 1);
         $exists = (bool) $this->db->sql_fetchrow($res);
@@ -913,7 +913,7 @@ class main_listener implements EventSubscriberInterface
         $league_id = (int) $league['league_id'];
         $group = trim($this->request->variable('osl_shooter_group', '', true));
         $res = $this->db->sql_query_limit('SELECT shooter_group FROM ' . $this->results_table .
-            ' WHERE league_id = ' . $league_id . ' AND user_id = ' . $user_id .
+            ' WHERE ' . $this->db->sql_in_set('league_id', [$league_id]) . ' AND ' . $this->db->sql_in_set('user_id', [$user_id]) .
             ' ORDER BY result_id DESC', 1);
         $row = $this->db->sql_fetchrow($res);
         $this->db->sql_freeresult($res);
@@ -937,7 +937,7 @@ class main_listener implements EventSubscriberInterface
         $new_group = $plain($group);
         if ($user_id !== $actor_id)
         {
-            $sql = 'SELECT username FROM ' . USERS_TABLE . ' WHERE user_id = ' . $user_id;
+            $sql = 'SELECT username FROM ' . USERS_TABLE . ' WHERE ' . $this->db->sql_in_set('user_id', [$user_id]);
             $res = $this->db->sql_query($sql);
             $target = $this->db->sql_fetchfield('username');
             $this->db->sql_freeresult($res);
@@ -1288,13 +1288,13 @@ class main_listener implements EventSubscriberInterface
                         }
                     }
                     $sql = 'SELECT result_id FROM ' . $this->results_table . '
-                        WHERE league_id = ' . (int) $league['league_id'] . '
-                        AND competition_id = ' . $id . '
-                        AND user_id = ' . $shooter_id . '
-                        AND round_index = ' . $round;
+                        WHERE ' . $this->db->sql_in_set('league_id', [(int) $league['league_id']]) . '
+                        AND ' . $this->db->sql_in_set('competition_id', [$id]) . '
+                        AND ' . $this->db->sql_in_set('user_id', [$shooter_id]) . '
+                        AND ' . $this->db->sql_in_set('round_index', [$round]);
                     if (isset($saved_in_this_post[$id]))
                     {
-                        $sql .= ' AND result_id <> ' . (int) $saved_in_this_post[$id]['result_id'];
+                        $sql .= ' AND ' . $this->db->sql_in_set('result_id', [(int) $saved_in_this_post[$id]['result_id']], true);
                     }
                     $res = $this->db->sql_query_limit($sql, 1);
                     $duplicate = $this->db->sql_fetchrow($res);
@@ -1484,7 +1484,7 @@ class main_listener implements EventSubscriberInterface
                 if ($comp['id'])
                 {
                     unset($comp_sql['fields_schema'], $comp_sql['sort_order']);
-                    $this->db->sql_query('UPDATE ' . $this->competitions_table . ' SET ' . $this->db->sql_build_array('UPDATE', $comp_sql) . ' WHERE competition_id = ' . $comp['id'] . ' AND league_id = ' . $league_id);
+                    $this->db->sql_query('UPDATE ' . $this->competitions_table . ' SET ' . $this->db->sql_build_array('UPDATE', $comp_sql) . ' WHERE ' . $this->db->sql_in_set('competition_id', [$comp['id']]) . ' AND ' . $this->db->sql_in_set('league_id', [$league_id]));
                 }
                 else
                 {
@@ -1507,7 +1507,7 @@ class main_listener implements EventSubscriberInterface
             $this->pending_group_change = null;
             $this->db->sql_query('UPDATE ' . $this->results_table .
                 ' SET ' . $this->db->sql_build_array('UPDATE', ['shooter_group' => $change['group']]) .
-                ' WHERE league_id = ' . $change['league_id'] . ' AND user_id = ' . $change['user_id']);
+                ' WHERE ' . $this->db->sql_in_set('league_id', [$change['league_id']]) . ' AND ' . $this->db->sql_in_set('user_id', [$change['user_id']]));
             return;
         }
         $selected = $this->submitted_competition_ids();
@@ -1674,8 +1674,8 @@ class main_listener implements EventSubscriberInterface
         {
             $this->db->sql_query('UPDATE ' . $this->results_table .
                 ' SET ' . $this->db->sql_build_array('UPDATE', ['shooter_group' => $group]) .
-                ' WHERE league_id = ' . (int) $league['league_id'] .
-                ' AND user_id = ' . $shooter_id);
+                ' WHERE ' . $this->db->sql_in_set('league_id', [(int) $league['league_id']]) .
+                ' AND ' . $this->db->sql_in_set('user_id', [$shooter_id]));
         }
         $this->db->sql_transaction('commit');
     }
