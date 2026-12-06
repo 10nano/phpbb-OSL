@@ -117,6 +117,7 @@ $lang = array_merge($lang, [
 	'OSL_ERR_FIELD_PRECISION'  => 'In series "%s", minimum and maximum points must be whole numbers or multiples of 0.1, according to the "Decimals" option.',
     'OSL_ERR_COMPETITION_NAME_LENGTH' => 'A competition name can contain up to 80 characters.',
     'OSL_ERR_FIELD_NAME_LENGTH' => 'A series name or description can contain up to 80 characters.',
+    'OSL_ERR_MARKER_NAME_LENGTH' => 'An option name can contain up to 80 characters.',
 	'OSL_ERR_SCORE_PRECISION_INTEGER' => 'Score for series "%s" must be a whole number.',
 	'OSL_ERR_SCORE_PRECISION_DECIMAL' => 'Score for series "%s" may have at most one decimal place.',
 	'OSL_ENABLE_TENX' => 'Count inner tens (10X)',

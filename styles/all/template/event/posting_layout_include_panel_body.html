@@ -170,7 +170,7 @@ var oslShowWarning = (function () {
                     <!-- IF osl_marker_rows.PROTOTYPE --><template id="osl-marker-template"><!-- ENDIF -->
                     <div class="osl-marker-row">
                         <input type="hidden" name="osl_marker_ids[{osl_marker_rows.INDEX}]" value="{osl_marker_rows.OPTION_ID}" />
-                        <input class="inputbox autowidth" type="text" name="osl_marker_labels[{osl_marker_rows.INDEX}]" maxlength="80" aria-label="{L_OSL_MARKER_NAME}" placeholder="{L_OSL_MARKER_NAME}" value="{osl_marker_rows.LABEL}" />
+                        <input class="inputbox autowidth" type="text" name="osl_marker_labels[{osl_marker_rows.INDEX}]" maxlength="80" data-max-length="80" data-length-message="{L_OSL_ERR_MARKER_NAME_LENGTH}" aria-label="{L_OSL_MARKER_NAME}" placeholder="{L_OSL_MARKER_NAME}" value="{osl_marker_rows.LABEL}" />
                         <span class="osl-marker-palette" role="group" aria-label="{L_OSL_MARKER_COLOR}">
                             <!-- BEGIN colors -->
                             <label title="{osl_marker_rows.colors.NAME}" style="--osl-bg:{osl_marker_rows.colors.BG};--osl-fg:{osl_marker_rows.colors.FG}">
@@ -234,6 +234,7 @@ var oslShowWarning = (function () {
                                 }
                             });
                         }
+                        if (event.target.matches('input[data-max-length]')) { window.oslBindLengthWarning(event.target); }
                         refresh();
                     });
                     rows.addEventListener('change', refresh);
@@ -254,6 +255,7 @@ var oslShowWarning = (function () {
                         empty.querySelectorAll('input').forEach(function (input) {
                             input.name = input.name.replace(/\[\d+\]$/, '[' + index + ']');
                         });
+                        window.oslBindLengthWarning(nameField(empty));
                         rows.appendChild(empty);
                         refresh();
                         nameField(empty).focus();
@@ -271,7 +273,7 @@ var oslShowWarning = (function () {
                         <div class="osl-comp-name-row">
                             <label for="osl_comp_name_{osl_competitions.INDEX}">{L_OSL_COMPETITION_NAME}</label>
                             <div class="osl-comp-name-controls">
-                                <input class="inputbox osl-form-input osl-form-input-comp-name" type="text" id="osl_comp_name_{osl_competitions.INDEX}" name="osl_comp_name[{osl_competitions.INDEX}]" value="{osl_competitions.NAME}" maxlength="80" />
+                                <input class="inputbox osl-form-input osl-form-input-comp-name" type="text" id="osl_comp_name_{osl_competitions.INDEX}" name="osl_comp_name[{osl_competitions.INDEX}]" value="{osl_competitions.NAME}" maxlength="80" data-max-length="80" data-length-message="{L_OSL_ERR_COMPETITION_NAME_LENGTH}" />
                                 <button type="button" class="button2 osl-remove-competition"<!-- IF osl_competitions.LOCKED --> disabled="disabled"<!-- ENDIF -->>{L_OSL_REMOVE_COMPETITION}</button>
                             </div>
                         </div>
@@ -282,7 +284,7 @@ var oslShowWarning = (function () {
                         <div class="osl-comp-fields">
                             <!-- BEGIN osl_competitions.fields -->
                             <div class="osl-field-row">
-                                <input class="inputbox osl-form-input osl-form-input-field-name" type="text" name="osl_comp_field_name[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="{osl_competitions.fields.NAME}" placeholder="{L_OSL_FIELD_NAME}" maxlength="80"<!-- IF osl_competitions.LOCKED --> readonly="readonly"<!-- ENDIF --> />
+                                <input class="inputbox osl-form-input osl-form-input-field-name" type="text" name="osl_comp_field_name[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="{osl_competitions.fields.NAME}" placeholder="{L_OSL_FIELD_NAME}" maxlength="80" data-max-length="80" data-length-message="{L_OSL_ERR_FIELD_NAME_LENGTH}"<!-- IF osl_competitions.LOCKED --> readonly="readonly"<!-- ENDIF --> />
                                 <label>{L_OSL_FIELD_MIN}: <input class="inputbox osl-form-input osl-form-input-range" type="number" step="<!-- IF osl_competitions.fields.DECIMAL_ENABLED -->0.1<!-- ELSE -->1<!-- ENDIF -->" name="osl_comp_field_min[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="{osl_competitions.fields.MIN}"<!-- IF osl_competitions.LOCKED --> readonly="readonly"<!-- ENDIF --> /></label>
                                 <label>{L_OSL_FIELD_MAX}: <input class="inputbox osl-form-input osl-form-input-range" type="number" step="<!-- IF osl_competitions.fields.DECIMAL_ENABLED -->0.1<!-- ELSE -->1<!-- ENDIF -->" name="osl_comp_field_max[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="{osl_competitions.fields.MAX}"<!-- IF osl_competitions.LOCKED --> readonly="readonly"<!-- ENDIF --> /></label>
                                 <label class="osl-decimal-config"><input class="osl-decimal-toggle" type="checkbox" aria-describedby="osl-decimal-note-{osl_competitions.INDEX}" name="osl_comp_field_decimal[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="1"<!-- IF osl_competitions.fields.DECIMAL_ENABLED --> checked="checked"<!-- ENDIF --><!-- IF osl_competitions.LOCKED --> disabled="disabled"<!-- ENDIF --> /> <span>{L_OSL_ENABLE_DECIMALS}<sup class="osl-decimal-marker" aria-hidden="true">*</sup></span></label>
@@ -312,7 +314,7 @@ var oslShowWarning = (function () {
 <!-- Dynamic templates preserve phpBB's input naming and competition/field indexes. -->
 <template id="osl-new-field-template">
     <div class="osl-field-row">
-        <input class="inputbox osl-form-input osl-form-input-field-name" type="text" name="osl_comp_field_name[__C__][__F__]" placeholder="{L_OSL_FIELD_NAME}" maxlength="80" />
+        <input class="inputbox osl-form-input osl-form-input-field-name" type="text" name="osl_comp_field_name[__C__][__F__]" placeholder="{L_OSL_FIELD_NAME}" maxlength="80" data-max-length="80" data-length-message="{L_OSL_ERR_FIELD_NAME_LENGTH}" />
         <label>{L_OSL_FIELD_MIN}: <input class="inputbox osl-form-input osl-form-input-range" type="number" step="1" name="osl_comp_field_min[__C__][__F__]" value="0" /></label>
         <label>{L_OSL_FIELD_MAX}: <input class="inputbox osl-form-input osl-form-input-range" type="number" step="1" name="osl_comp_field_max[__C__][__F__]" value="40" /></label>
         <label class="osl-decimal-config"><input class="osl-decimal-toggle" type="checkbox" aria-describedby="osl-decimal-note-__C__" name="osl_comp_field_decimal[__C__][__F__]" value="1" /> <span>{L_OSL_ENABLE_DECIMALS}<sup class="osl-decimal-marker" aria-hidden="true">*</sup></span></label>
@@ -326,7 +328,7 @@ var oslShowWarning = (function () {
         <div class="osl-comp-name-row">
             <label for="osl_comp_name___C__">{L_OSL_COMPETITION_NAME}</label>
             <div class="osl-comp-name-controls">
-                <input class="inputbox osl-form-input osl-form-input-comp-name" type="text" id="osl_comp_name___C__" name="osl_comp_name[__C__]" maxlength="80" />
+                <input class="inputbox osl-form-input osl-form-input-comp-name" type="text" id="osl_comp_name___C__" name="osl_comp_name[__C__]" maxlength="80" data-max-length="80" data-length-message="{L_OSL_ERR_COMPETITION_NAME_LENGTH}" />
                 <button type="button" class="button2 osl-remove-competition">{L_OSL_REMOVE_COMPETITION}</button>
             </div>
         </div>
@@ -631,6 +633,46 @@ document.addEventListener('DOMContentLoaded', function () {
             if (shortNameLength(shortName.value) > shortNameLimit) { warnShortName(); }
         });
     }
+    window.oslBindLengthWarning = function (input) {
+        if (!input || input.dataset.lengthWarningBound) { return; }
+        input.dataset.lengthWarningBound = '1';
+        var limit = Number(input.dataset.maxLength);
+        var acceptedValue = input.value;
+        var acceptedPosition = input.selectionStart;
+        function length(value) { return Array.from(value.normalize('NFC')).length; }
+        function show() { oslShowWarning(input, input.dataset.lengthMessage); }
+        function candidate(inserted) {
+            return input.value.slice(0, input.selectionStart) + inserted + input.value.slice(input.selectionEnd);
+        }
+        input.addEventListener('beforeinput', function (event) {
+            if (!event.isComposing && event.cancelable && typeof event.data === 'string' &&
+                (event.inputType || '').indexOf('insert') === 0 && length(candidate(event.data)) > limit) {
+                event.preventDefault();
+                show();
+            }
+        });
+        input.addEventListener('paste', function (event) {
+            if (event.clipboardData && length(candidate(event.clipboardData.getData('text'))) > limit) {
+                event.preventDefault();
+                show();
+            }
+        });
+        function remember() {
+            if (length(input.value) <= limit || length(input.value) < length(acceptedValue)) {
+                acceptedValue = input.value;
+                acceptedPosition = input.selectionStart;
+            } else {
+                input.value = acceptedValue;
+                input.setSelectionRange(Math.min(acceptedPosition, acceptedValue.length), Math.min(acceptedPosition, acceptedValue.length));
+                show();
+            }
+        }
+        input.addEventListener('input', function (event) { if (!event.isComposing) { remember(); } });
+        input.addEventListener('compositionend', remember);
+        input.addEventListener('blur', function () { if (length(input.value) > limit) { show(); } });
+    };
+    document.querySelectorAll('#osl-marker-rows input[data-max-length], #osl-competitions-container input[data-max-length]')
+        .forEach(window.oslBindLengthWarning);
     var topicInput = document.getElementById('subject');
     var titlePreview = document.getElementById('osl-topic-title-preview');
     if (topicInput && titlePreview) {
@@ -819,6 +861,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         var markup = document.getElementById('osl-new-field-template').innerHTML.replace(/__C__/g, compIndex).replace(/__F__/g, nextField);
         comp.querySelector('.osl-comp-fields').insertAdjacentHTML('beforeend', markup);
+        window.oslBindLengthWarning(comp.querySelector('.osl-field-row:last-child .osl-form-input-field-name'));
         addSeriesLockWarnings(comp);
         refreshFieldStates(comp);
     }
@@ -826,6 +869,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (container.querySelectorAll('.osl-competition').length >= 20) { return; }
         var markup = document.getElementById('osl-new-competition-template').innerHTML.replace(/__C__/g, nextComp++);
         container.insertAdjacentHTML('beforeend', markup);
+        window.oslBindLengthWarning(container.lastElementChild.querySelector('.osl-form-input-comp-name'));
         addField(container.lastElementChild);
         refreshCompetitionStates();
     });

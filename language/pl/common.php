@@ -117,6 +117,7 @@ $lang = array_merge($lang, [
 	'OSL_ERR_FIELD_PRECISION'  => 'W serii „%s” wartości Min. pkt i Max. pkt muszą być całkowite albo mieć dokładność do 0,1, zależnie od opcji „Dziesiętne”.',
     'OSL_ERR_COMPETITION_NAME_LENGTH' => 'Nazwa konkurencji może mieć maksymalnie 80 znaków.',
     'OSL_ERR_FIELD_NAME_LENGTH' => 'Nazwa/opis serii może mieć maksymalnie 80 znaków.',
+    'OSL_ERR_MARKER_NAME_LENGTH' => 'Nazwa opcji może mieć maksymalnie 80 znaków.',
 	'OSL_ERR_SCORE_PRECISION_INTEGER' => 'Wynik w serii „%s” musi być liczbą całkowitą.',
 	'OSL_ERR_SCORE_PRECISION_DECIMAL' => 'Wynik w serii „%s” może mieć najwyżej jedną cyfrę po przecinku.',
 	'OSL_ENABLE_TENX' => 'Zliczaj 10X',
