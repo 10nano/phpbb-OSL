@@ -80,7 +80,7 @@ class result_markers
         $colors = self::PALETTE[$option['color'] ?? ''] ?? null;
         return [
             'MARKER_STYLE' => $colors ? 'background-color:' . $colors[0] . ' !important;color:' . $colors[1] . ' !important' : '',
-            'MARKER_LABEL' => $colors ? htmlspecialchars($option['label'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : '',
+            'MARKER_LABEL' => $colors ? utf8_htmlspecialchars($option['label'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : '',
         ];
     }
 }

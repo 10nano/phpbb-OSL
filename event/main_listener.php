@@ -194,7 +194,7 @@ class main_listener implements EventSubscriberInterface
 
     protected function e($value): string
     {
-        return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return utf8_htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     /** Legacy leagues inherit visibility from text; edited leagues use the saved switch. */
