@@ -271,7 +271,7 @@ var oslShowWarning = (function () {
                         <div class="osl-comp-name-row">
                             <label for="osl_comp_name_{osl_competitions.INDEX}">{L_OSL_COMPETITION_NAME}</label>
                             <div class="osl-comp-name-controls">
-                                <input class="inputbox osl-form-input osl-form-input-comp-name" type="text" id="osl_comp_name_{osl_competitions.INDEX}" name="osl_comp_name[{osl_competitions.INDEX}]" value="{osl_competitions.NAME}" maxlength="255" />
+                                <input class="inputbox osl-form-input osl-form-input-comp-name" type="text" id="osl_comp_name_{osl_competitions.INDEX}" name="osl_comp_name[{osl_competitions.INDEX}]" value="{osl_competitions.NAME}" maxlength="80" />
                                 <button type="button" class="button2 osl-remove-competition"<!-- IF osl_competitions.LOCKED --> disabled="disabled"<!-- ENDIF -->>{L_OSL_REMOVE_COMPETITION}</button>
                             </div>
                         </div>
@@ -282,7 +282,7 @@ var oslShowWarning = (function () {
                         <div class="osl-comp-fields">
                             <!-- BEGIN osl_competitions.fields -->
                             <div class="osl-field-row">
-                                <input class="inputbox osl-form-input osl-form-input-field-name" type="text" name="osl_comp_field_name[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="{osl_competitions.fields.NAME}" placeholder="{L_OSL_FIELD_NAME}"<!-- IF osl_competitions.LOCKED --> readonly="readonly"<!-- ENDIF --> />
+                                <input class="inputbox osl-form-input osl-form-input-field-name" type="text" name="osl_comp_field_name[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="{osl_competitions.fields.NAME}" placeholder="{L_OSL_FIELD_NAME}" maxlength="80"<!-- IF osl_competitions.LOCKED --> readonly="readonly"<!-- ENDIF --> />
                                 <label>{L_OSL_FIELD_MIN}: <input class="inputbox osl-form-input osl-form-input-range" type="number" step="<!-- IF osl_competitions.fields.DECIMAL_ENABLED -->0.1<!-- ELSE -->1<!-- ENDIF -->" name="osl_comp_field_min[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="{osl_competitions.fields.MIN}"<!-- IF osl_competitions.LOCKED --> readonly="readonly"<!-- ENDIF --> /></label>
                                 <label>{L_OSL_FIELD_MAX}: <input class="inputbox osl-form-input osl-form-input-range" type="number" step="<!-- IF osl_competitions.fields.DECIMAL_ENABLED -->0.1<!-- ELSE -->1<!-- ENDIF -->" name="osl_comp_field_max[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="{osl_competitions.fields.MAX}"<!-- IF osl_competitions.LOCKED --> readonly="readonly"<!-- ENDIF --> /></label>
                                 <label class="osl-decimal-config"><input class="osl-decimal-toggle" type="checkbox" aria-describedby="osl-decimal-note-{osl_competitions.INDEX}" name="osl_comp_field_decimal[{osl_competitions.INDEX}][{osl_competitions.fields.INDEX}]" value="1"<!-- IF osl_competitions.fields.DECIMAL_ENABLED --> checked="checked"<!-- ENDIF --><!-- IF osl_competitions.LOCKED --> disabled="disabled"<!-- ENDIF --> /> <span>{L_OSL_ENABLE_DECIMALS}<sup class="osl-decimal-marker" aria-hidden="true">*</sup></span></label>
@@ -312,7 +312,7 @@ var oslShowWarning = (function () {
 <!-- Dynamic templates preserve phpBB's input naming and competition/field indexes. -->
 <template id="osl-new-field-template">
     <div class="osl-field-row">
-        <input class="inputbox osl-form-input osl-form-input-field-name" type="text" name="osl_comp_field_name[__C__][__F__]" placeholder="{L_OSL_FIELD_NAME}" />
+        <input class="inputbox osl-form-input osl-form-input-field-name" type="text" name="osl_comp_field_name[__C__][__F__]" placeholder="{L_OSL_FIELD_NAME}" maxlength="80" />
         <label>{L_OSL_FIELD_MIN}: <input class="inputbox osl-form-input osl-form-input-range" type="number" step="1" name="osl_comp_field_min[__C__][__F__]" value="0" /></label>
         <label>{L_OSL_FIELD_MAX}: <input class="inputbox osl-form-input osl-form-input-range" type="number" step="1" name="osl_comp_field_max[__C__][__F__]" value="40" /></label>
         <label class="osl-decimal-config"><input class="osl-decimal-toggle" type="checkbox" aria-describedby="osl-decimal-note-__C__" name="osl_comp_field_decimal[__C__][__F__]" value="1" /> <span>{L_OSL_ENABLE_DECIMALS}<sup class="osl-decimal-marker" aria-hidden="true">*</sup></span></label>
@@ -326,7 +326,7 @@ var oslShowWarning = (function () {
         <div class="osl-comp-name-row">
             <label for="osl_comp_name___C__">{L_OSL_COMPETITION_NAME}</label>
             <div class="osl-comp-name-controls">
-                <input class="inputbox osl-form-input osl-form-input-comp-name" type="text" id="osl_comp_name___C__" name="osl_comp_name[__C__]" maxlength="255" />
+                <input class="inputbox osl-form-input osl-form-input-comp-name" type="text" id="osl_comp_name___C__" name="osl_comp_name[__C__]" maxlength="80" />
                 <button type="button" class="button2 osl-remove-competition">{L_OSL_REMOVE_COMPETITION}</button>
             </div>
         </div>

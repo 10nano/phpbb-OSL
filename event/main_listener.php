@@ -1113,6 +1113,10 @@ class main_listener implements EventSubscriberInterface
                 $retained = [];
                 foreach ($definitions as $comp)
                 {
+                    if (utf8_strlen(html_entity_decode($comp['name'], ENT_QUOTES, 'UTF-8')) > 80)
+                    {
+                        $errors[] = $this->language->lang('OSL_ERR_COMPETITION_NAME_LENGTH');
+                    }
                     $name_key = strtolower($comp['name']);
                     if (isset($seen_names[$name_key]))
                     {
@@ -1125,6 +1129,10 @@ class main_listener implements EventSubscriberInterface
                     }
                     foreach ($comp['fields_schema'] as $field)
                     {
+                        if (utf8_strlen(html_entity_decode($field['name'], ENT_QUOTES, 'UTF-8')) > 80)
+                        {
+                            $errors[] = $this->language->lang('OSL_ERR_FIELD_NAME_LENGTH');
+                        }
                         if ($field['min'] > $field['max'])
                         {
                             $errors[] = $this->language->lang('OSL_ERR_INVALID_RANGE');
