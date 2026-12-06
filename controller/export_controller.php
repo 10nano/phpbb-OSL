@@ -48,7 +48,7 @@ class export_controller
         $sql = 'SELECT t.topic_id, t.forum_id, t.topic_visibility, f.forum_password
             FROM ' . TOPICS_TABLE . ' t
             INNER JOIN ' . FORUMS_TABLE . ' f ON f.forum_id = t.forum_id
-            WHERE t.topic_id = ' . $topic_id;
+            WHERE ' . $this->db->sql_in_set('t.topic_id', [$topic_id]);
         $res = $this->db->sql_query($sql);
         $topic = $this->db->sql_fetchrow($res);
         $this->db->sql_freeresult($res);

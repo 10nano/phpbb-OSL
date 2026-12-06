@@ -97,7 +97,7 @@ class league_manager
 
     public function get_league_by_topic(int $topic_id): ?array
     {
-        $sql = 'SELECT * FROM ' . $this->leagues_table . ' WHERE topic_id = ' . $topic_id;
+        $sql = 'SELECT * FROM ' . $this->leagues_table . ' WHERE ' . $this->db->sql_in_set('topic_id', [$topic_id]);
         $res = $this->db->sql_query($sql);
         $league = $this->db->sql_fetchrow($res);
         $this->db->sql_freeresult($res);
@@ -129,7 +129,7 @@ class league_manager
             JOIN ' . POSTS_TABLE . ' p ON p.post_id = r.post_id
             LEFT JOIN ' . USERS_TABLE . ' u ON u.user_id = r.user_id
             LEFT JOIN ' . USERS_TABLE . ' actor ON actor.user_id = r.result_actor_id
-            WHERE r.league_id = ' . $league_id . '
+            WHERE ' . $this->db->sql_in_set('r.league_id', [$league_id]) . '
             ORDER BY ' . ($per_competition ? 'r.competition_id, ' : '') . 'saved_at DESC, r.result_saved_usec DESC, r.post_id DESC, r.result_id DESC';
     }
 

@@ -49,7 +49,7 @@ class creator_permissions
             return false;
         }
         $sql = 'SELECT assignment_id FROM ' . $this->table .
-            ' WHERE forum_id = ' . $forum_id . ' AND user_id = ' . $user_id;
+            ' WHERE ' . $this->db->sql_in_set('forum_id', [$forum_id]) . ' AND ' . $this->db->sql_in_set('user_id', [$user_id]);
         $result = $this->db->sql_query_limit($sql, 1);
         $found = (bool) $this->db->sql_fetchrow($result);
         $this->db->sql_freeresult($result);
@@ -74,7 +74,7 @@ class creator_permissions
     public function revoke(int $forum_id, int $user_id): void
     {
         $this->db->sql_query('DELETE FROM ' . $this->table .
-            ' WHERE forum_id = ' . $forum_id . ' AND user_id = ' . $user_id);
+            ' WHERE ' . $this->db->sql_in_set('forum_id', [$forum_id]) . ' AND ' . $this->db->sql_in_set('user_id', [$user_id]));
     }
 
     public function get_assigned_users(int $forum_id): array
@@ -82,7 +82,7 @@ class creator_permissions
         $sql = 'SELECT u.user_id, u.username, u.user_colour, p.granted_at
             FROM ' . $this->table . ' p
             JOIN ' . USERS_TABLE . ' u ON u.user_id = p.user_id
-            WHERE p.forum_id = ' . $forum_id . '
+            WHERE ' . $this->db->sql_in_set('p.forum_id', [$forum_id]) . '
             ORDER BY u.username_clean ASC';
         $result = $this->db->sql_query($sql);
         $users = [];

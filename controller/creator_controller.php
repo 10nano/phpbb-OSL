@@ -45,7 +45,7 @@ class creator_controller
     public function handle($forum_id)
     {
         $forum_id = (int) $forum_id;
-        $result = $this->db->sql_query('SELECT forum_id, forum_name, forum_type FROM ' . FORUMS_TABLE . ' WHERE forum_id = ' . $forum_id);
+        $result = $this->db->sql_query('SELECT forum_id, forum_name, forum_type FROM ' . FORUMS_TABLE . ' WHERE ' . $this->db->sql_in_set('forum_id', [$forum_id]));
         $forum = $this->db->sql_fetchrow($result);
         $this->db->sql_freeresult($result);
         if (!$forum || (int) $forum['forum_type'] !== FORUM_POST)
