@@ -17,7 +17,17 @@ confirm "Czy pobrać zmiany do gałęzi '$branch'?" || { echo 'Anulowano.'; exit
 git fetch origin "refs/heads/$branch:refs/remotes/origin/$branch"
 target=$(git rev-parse "refs/remotes/origin/$branch")
 [[ $before != "$target" ]] || { echo 'Gałąź jest aktualna.'; exit 0; }
-git merge-base --is-ancestor "$before" "$target" || fail 'Historia rozeszła się. Nie wykonuję merge ani rebase.'
+if git merge-base --is-ancestor "$before" "$target"; then
+    :
+elif git merge-base --is-ancestor "$target" "$before"; then
+    [[ $(git rev-parse HEAD) == "$before" && $(git branch --show-current) == "$branch" ]] || fail 'HEAD lub gałąź zmieniły się.'
+    clean=$(git status --porcelain --untracked-files=all); [[ -z $clean ]] || fail 'Pojawiły się lokalne zmiany.'
+    ahead=$(git rev-list --count "$target..$before")
+    echo "Lokalna gałąź '$branch' ma $ahead commit(ów) więcej niż origin/$branch. Nie ma zmian do pobrania."
+    exit 0
+else
+    fail 'Historia rozeszła się. Nie wykonuję merge ani rebase.'
+fi
 [[ $(git rev-parse HEAD) == "$before" && $(git branch --show-current) == "$branch" ]] || fail 'HEAD lub gałąź zmieniły się.'
 clean=$(git status --porcelain --untracked-files=all); [[ -z $clean ]] || fail 'Pojawiły się lokalne zmiany.'
 # Zapis przed aktualizacją, aby awaria zapisu nie pozbawiła możliwości cofnięcia.

@@ -5,6 +5,7 @@ fail(){ echo "BŁĄD: $*" >&2; exit 1; }
 confirm(){ local a; read -r -p "$* [t/N] " a || return 1; [[ ${a,,} =~ ^(t|tak|y|yes)$ ]]; }
 root=$(git rev-parse --show-toplevel); cd "$root"
 branch=$(git branch --show-current)
+package_branch=$branch
 install_dir=${OSL_INSTALL_DIR:-/root/phpbb-OSL-install}
 version_re='[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?'
 allowed='^$'
@@ -74,7 +75,8 @@ save_packages(){
 echo "OSL – generowanie ZIP; gałąź: $branch"
 case $branch in
  install) ls -lh ZIP/*.zip 2>/dev/null || echo 'Brak pakietów ZIP.'; git status --short --branch; exit 0;;
- documentation) allowed="^ZIP/OSL_DOC_(PL|EN)_main_${version_re}\.zip$"; check_repo "$branch" yes; git fetch origin "+refs/heads/main:refs/remotes/origin/main"; version=$(git show origin/main:composer.json | jq -er .version);;
+ documentation) allowed="^ZIP/OSL_DOC_(PL|EN)_main_${version_re}\.zip$"; check_repo "$branch" yes; git fetch origin "+refs/heads/production:refs/remotes/origin/production"; version=$(git show origin/production:composer.json | jq -er .version);;
+ production) check_repo "$branch" no; version=$(git show HEAD:composer.json | jq -er .version); package_branch=main;;
  main|test-clock) check_repo "$branch" no; version=$(git show HEAD:composer.json | jq -er .version);;
  *) fail "Nieobsługiwana gałąź: $branch";;
 esac
@@ -90,7 +92,7 @@ if [[ $branch == documentation ]]; then
  save_packages documentation
 else
  [[ -e $install_dir/.git ]] || fail "Brak repozytorium install: $install_dir"
- cd "$install_dir"; allowed="^ZIP/OSL_${branch}_${version_re}\.zip$"; check_repo install yes
+ cd "$install_dir"; allowed="^ZIP/OSL_${package_branch}_${version_re}\.zip$"; check_repo install yes
  zip_dir=$(pwd -P)/ZIP
  cd "$root"
  git ls-tree -r --name-only -z HEAD > "$work/source"
@@ -99,10 +101,10 @@ else
   [[ ${p,,} =~ \.md$ || ${p,,} =~ (^|/)\.git || ${p,,} =~ ^(doc|docs|zip|tests)/ ]] || paths+=("$p")
  done < "$work/source"
  (( ${#paths[@]} )) || fail 'Brak plików do spakowania.'
- dest=$zip_dir/OSL_${branch}_${version}.zip
+ dest=$zip_dir/OSL_${package_branch}_${version}.zip
  new_zip "$dest" --prefix=tennano/osl/ HEAD -- "${paths[@]}"
  cd "$install_dir"
- remove_old "$dest" "OSL_${branch}_*.zip"
+ remove_old "$dest" "OSL_${package_branch}_*.zip"
  save_packages install
 fi
 echo 'czip – zakończono.'
