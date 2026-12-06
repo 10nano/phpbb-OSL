@@ -1741,8 +1741,8 @@ class main_listener implements EventSubscriberInterface
             // Only bring in a post outside the normal page selection if it is approved
             // and belongs to this topic. Never bypass moderation visibility.
             $res = $this->db->sql_query('SELECT post_id FROM ' . POSTS_TABLE . '
-                WHERE post_id = ' . $first_id . '
-                    AND topic_id = ' . $topic_id . '
+                WHERE ' . $this->db->sql_in_set('post_id', [$first_id]) . '
+                    AND ' . $this->db->sql_in_set('topic_id', [$topic_id]) . '
                     AND post_visibility = ' . ITEM_APPROVED);
             $visible = $this->db->sql_fetchrow($res);
             $this->db->sql_freeresult($res);
@@ -1761,8 +1761,9 @@ class main_listener implements EventSubscriberInterface
             {
                 return;
             }
-            $sql_ary['WHERE'] = '(' . $predicate . ' OR (p.post_id = ' . $first_id . '
-                AND p.topic_id = ' . $topic_id . '
+            $sql_ary['WHERE'] = '(' . $predicate . ' OR (' .
+                $this->db->sql_in_set('p.post_id', [$first_id]) . '
+                AND ' . $this->db->sql_in_set('p.topic_id', [$topic_id]) . '
                 AND p.post_visibility = ' . ITEM_APPROVED . '))' . substr($where, strlen($predicate));
             $event['sql_ary'] = $sql_ary;
         }
