@@ -1,4 +1,3 @@
-
 #!/bin/bash
 
 set -e
@@ -34,7 +33,7 @@ EOF
 fi
 
 if [[ $EUID -ne 0 ]]; then
-    echo "Run as root."
+    echo "You should Run as root."
     exit 1
 fi
 
@@ -82,7 +81,7 @@ elif [[ $# -eq 1 && "$1" =~ ^([+-]?)([0-9]*)([dhmw])$ ]]; then
 
     date -s "@$target" >/dev/null
 
-elif [[ "$*" =~ ^([0-9]{1,2})(-([0-9]{1,2}))?(-([0-9]{4}))?([[:space:]]+([0-9]{1,2})(:([0-9]{1,2}))?(:([0-9]{1,2}))?)?$ ]]; then
+elif [[ "$*" =~ ^([0-9]{1,2})([-/]([0-9]{1,2}))?([-/]([0-9]{4}))?([[:space:]]+([0-9]{1,2})(:([0-9]{1,2}))?(:([0-9]{1,2}))?)?$ ]]; then
 
     day="${BASH_REMATCH[1]}"
     month="${BASH_REMATCH[3]}"
