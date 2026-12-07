@@ -1,22 +1,28 @@
-## Instalacja OSL
+# OSL – Online Shooting League
 
+**OSL czyli Internetowa Liga Strzelecka dla phpBB**
 
-# OSL – Internetowa Liga Strzelecka
-
-Rozszerzenie do phpBB 3.3.x (`tennano/osl`), służące do prowadzenia lig strzeleckich w tematach forum. Każda liga może obejmować wiele niezależnych konkurencji, z osobnym zgłaszaniem wyników i miesięcznymi tabelami klasyfikacji.
-
-## Instalacja i aktualizacje
+## Instalacja i aktualizacje OSL
 
 ### Nowa instalacja
 
-1. Przy nowej instalacji otwórz Panel administracyjny phpBB (ACP), przejdź do **Dostosuj → Zarządzanie rozszerzeniami** i włącz **Online Shooting League**. Jeśli aktualizujesz już włączone rozszerzenie, a wymagane są migracje, postępuj zgodnie z procedurą aktualizacji opisaną niżej w sekcji *Uprawnienia do tworzenia lig w poszczególnych forach*.
-1. Wyczyść pamięć podręczną phpBB w ACP (**Ogólne → Wyczyść pamięć podręczną**).
+1. Przy nowej instalacji otwórz Panel administracyjny phpBB (ACP)  
+   **Dostosuj → Zarządzanie rozszerzeniami** i włącz  
+   **Online Shooting League**.
+3. Wyczyść pamięć podręczną phpBB w ACP  
+   (**Ogólne → Wyczyść pamięć podręczną**).
 
 ### Aktualizacja (upgrade)
 
-1. Jeśli OSL jest już zainstalowane i działa, **nie usuwaj jego danych ani tabel bazy danych**. Przed zastąpieniem plików wykonaj kopię zapasową katalogu rozszerzenia i bazy danych.
-1. Zamknij wszystkie otwarte sesje edycji na forum i wykonaj kopię zapasową katalogu `ext/tennano/osl`.
-1. Skopiuj katalog `tennano/osl/` z archiwum instalacyjnego do `C:\xampp\htdocs\<katalog-twojego-forum>\ext\tennano\osl\`, zachowując strukturę katalogów i w razie potrzeby nadpisując istniejące pliki. Alternatywnie rozpakuj katalog `tennano/` bezpośrednio do katalogu `ext/` forum.
+> [!IMPORTANT]
+> Nie usuwaj danych ani tabel bazy danych rozszerzenia OSL.  
+> Jeśli to zrobisz stracisz wszystkie wyniki i tabele wyników.
 
-**Uwaga:** Aktualizacja do rund opartych na miesiącach kalendarzowych zmienia granice rund. Jeżeli masz ligi testowe z wynikami zapisanymi według poprzednich granic przypadających w środku miesiąca, wykonaj kopię zapasową danych i utwórz te ligi testowe ponownie, zanim sprawdzisz nowe tabele wyników. Stare wyniki zachowują swoje pierwotne wartości `round_index` i nie są automatycznie przypisywane do innych rund. Ta aktualizacja nie usuwa żadnych tabel ani rekordów bazy danych. Opcjonalną kolumnę Grupa można włączyć podczas tworzenia nowej ligi; po zapisaniu wyników w istniejącej lidze tego ustawienia nie można już zmienić.
+Przed zainstalowaniem aktualizacji OSL: 
+1. Zamknij wszystkie otwarte sesje edycji na forum
+2. Wyłącz rozszerzenie OSL bez usuwania danych
+3. Wykonaj kopię zapasową katalogu rozszerzenia
+4. Zrób kopię bazy danych
+5. Wgraj pliki nowej wersji rozszerzenia OSL
+6. Włącz rozszerzenie
 
