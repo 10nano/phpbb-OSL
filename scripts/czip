@@ -52,9 +52,20 @@ new_zip(){
  echo "Utworzono: $dest"
 }
 remove_old(){
- local current=$1 pattern=$2 f; local -a old=()
- for f in "$zip_dir"/$pattern; do [[ -f $f && $f != "$current" ]] && old+=("$f"); done
- if (( ${#old[@]} )); then printf 'Starsze pakiety:\n%s\n' "${old[@]}"; if confirm 'Czy usunąć te pakiety?'; then rm -- "${old[@]}"; fi; fi
+ local current=$1 pattern=$2 f candidate_suffix current_suffix
+ local version_suffix_re='^[0-9]+\.[0-9]+\.[0-9]+(.*)$'
+ local file_suffix_re='_[0-9]+\.[0-9]+\.[0-9]+([^/]*)\.zip$'
+ local -a old=()
+ [[ $version =~ $version_suffix_re ]] || fail 'Nieprawidłowa wersja pakietu.'
+ current_suffix=${BASH_REMATCH[1]}
+ for f in "$zip_dir"/$pattern; do
+  [[ -f $f && $f != "$current" ]] || continue
+  if [[ $f =~ $file_suffix_re ]]; then
+   candidate_suffix=${BASH_REMATCH[1]}
+   [[ $candidate_suffix == "$current_suffix" ]] && old+=("$f")
+  fi
+ done
+ if (( ${#old[@]} )); then printf 'Starsze pakiety z tym samym sufiksem wersji:\n%s\n' "${old[@]}"; if confirm 'Czy usunąć te pakiety?'; then rm -- "${old[@]}"; fi; fi
 }
 save_packages(){
  local b=$1 record remote local_head behind ahead; local -a paths=()
