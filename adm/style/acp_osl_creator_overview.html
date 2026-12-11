@@ -15,8 +15,14 @@
     <tbody>
         <!-- BEGIN topicrow -->
         <tr>
-            <td><a href="{topicrow.U_TOPIC}">{topicrow.TOPIC_TITLE}</a></td>
-            <td>{topicrow.FORUM_NAME}</td>
+            <td>
+                <!-- IF topicrow.U_TOPIC -->
+                <a href="{topicrow.U_TOPIC}">{topicrow.TOPIC_TITLE}</a>
+                <!-- ELSE -->
+                {L_ACP_OSL_CREATOR_NO_TOPICS}
+                <!-- ENDIF -->
+            </td>
+            <td><a href="{topicrow.U_FORUM}">{topicrow.FORUM_NAME}</a></td>
             <td>
                 <ul>
                     <!-- BEGIN topicrow.creators -->

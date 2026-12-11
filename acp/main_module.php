@@ -25,31 +25,28 @@ class main_module
         $per_page = 50;
         $start = max(0, $request->variable('start', 0));
 
-        $sql = 'SELECT COUNT(DISTINCT t.topic_id) AS total_topics
-            FROM ' . TOPICS_TABLE . ' t
-            INNER JOIN ' . FORUMS_TABLE . ' f
-                ON f.forum_id = t.forum_id
-            INNER JOIN ' . $creator_table . ' p
-                ON p.forum_id = f.forum_id
-            WHERE f.forum_type = ' . FORUM_POST;
-        $result = $db->sql_query($sql);
-        $total_topics = (int) $db->sql_fetchfield('total_topics');
+        // Use the forum as the starting point so new forums with no topics appear.
+        $scope = ' FROM ' . FORUMS_TABLE . ' f
+            LEFT JOIN ' . TOPICS_TABLE . ' t ON t.forum_id = f.forum_id
+            WHERE f.forum_type = ' . FORUM_POST . '
+                AND EXISTS (
+                    SELECT 1
+                    FROM ' . $creator_table . ' p
+                    INNER JOIN ' . USERS_TABLE . ' u ON u.user_id = p.user_id
+                    WHERE p.forum_id = f.forum_id
+                )';
+
+        $result = $db->sql_query('SELECT COUNT(*) AS total_rows' . $scope);
+        $total_rows = (int) $db->sql_fetchfield('total_rows');
         $db->sql_freeresult($result);
 
-        if ($total_topics > 0 && $start >= $total_topics)
+        if ($total_rows > 0 && $start >= $total_rows)
         {
-            $start = (int) (floor(($total_topics - 1) / $per_page) * $per_page);
+            $start = (int) (floor(($total_rows - 1) / $per_page) * $per_page);
         }
 
-        $sql = 'SELECT DISTINCT t.topic_id, t.forum_id, t.topic_title, t.topic_time,
-                f.forum_name, f.left_id
-            FROM ' . TOPICS_TABLE . ' t
-            INNER JOIN ' . FORUMS_TABLE . ' f
-                ON f.forum_id = t.forum_id
-            INNER JOIN ' . $creator_table . ' p
-                ON p.forum_id = f.forum_id
-            WHERE f.forum_type = ' . FORUM_POST . '
-            ORDER BY f.left_id ASC, f.forum_name ASC, t.topic_time DESC, t.topic_id DESC';
+        $sql = 'SELECT t.topic_id, t.topic_title, f.forum_id, f.forum_name' . $scope . '
+            ORDER BY f.left_id ASC, f.forum_id ASC, t.topic_time DESC, t.topic_id DESC';
         $result = $db->sql_query_limit($sql, $per_page, $start);
 
         $topics = [];
@@ -87,7 +84,8 @@ class main_module
             $template->assign_block_vars('topicrow', [
                 'TOPIC_TITLE' => utf8_htmlspecialchars((string) $topic['topic_title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
                 'FORUM_NAME' => utf8_htmlspecialchars((string) $topic['forum_name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-                'U_TOPIC' => append_sid("{$phpbb_root_path}viewtopic.$phpEx", 't=' . $topic_id),
+                'U_TOPIC' => $topic_id ? append_sid("{$phpbb_root_path}viewtopic.$phpEx", 't=' . $topic_id) : '',
+                'U_FORUM' => append_sid("{$phpbb_root_path}viewforum.$phpEx", 'f=' . $forum_id),
             ]);
 
             foreach ($creators_by_forum[$forum_id] ?? [] as $creator)
@@ -108,7 +106,7 @@ class main_module
             $this->u_action,
             'pagination',
             'start',
-            $total_topics,
+            $total_rows,
             $per_page,
             $start
         );
