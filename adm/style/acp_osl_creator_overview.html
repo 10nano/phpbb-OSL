@@ -1,0 +1,48 @@
+<!-- INCLUDE overall_header.html -->
+
+<h1>{L_ACP_OSL_CREATOR_OVERVIEW}</h1>
+<p>{L_ACP_OSL_CREATOR_OVERVIEW_EXPLAIN}<br>
+{L_ACP_OSL_CREATOR_MANAGE_HINT}</p>
+<p><a class="button2" href="{U_OSL_REFRESH}">{L_ACP_OSL_CREATOR_REFRESH}</a></p>
+
+<!-- IF .topicrow -->
+<table class="table1">
+    <thead>
+        <tr>
+            <th>{L_ACP_OSL_CREATOR_TOPIC}</th>
+            <th>{L_ACP_OSL_CREATOR_FORUM}</th>
+            <th>{L_ACP_OSL_CREATOR_USERS}</th>
+        </tr>
+    </thead>
+    <tbody>
+        <!-- BEGIN topicrow -->
+        <tr>
+            <td>
+                <!-- IF topicrow.U_TOPIC -->
+                <a href="{topicrow.U_TOPIC}">{topicrow.TOPIC_TITLE}</a>
+                <!-- ELSE -->
+                {L_ACP_OSL_CREATOR_NO_TOPICS}
+                <!-- ENDIF -->
+            </td>
+            <td><a href="{topicrow.U_FORUM}">{topicrow.FORUM_PATH}</a></td>
+            <td>
+                <ul>
+                    <!-- BEGIN topicrow.creators -->
+                    <li>{topicrow.creators.USERNAME}</li>
+                    <!-- END topicrow.creators -->
+                </ul>
+            </td>
+        </tr>
+        <!-- END topicrow -->
+    </tbody>
+</table>
+<!-- IF .pagination -->
+<div class="pagination">
+    <!-- INCLUDE pagination.html -->
+</div>
+<!-- ENDIF -->
+<!-- ELSE -->
+<p>{L_ACP_OSL_CREATOR_OVERVIEW_EMPTY}</p>
+<!-- ENDIF -->
+
+<!-- INCLUDE overall_footer.html -->
