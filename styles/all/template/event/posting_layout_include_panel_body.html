@@ -909,6 +909,9 @@ document.addEventListener('DOMContentLoaded', function () {
             <input type="hidden" name="osl_form_results" value="1" />
             <h3>{L_OSL_TAB_RESULT}</h3>
             <p>{L_OSL_RESULTS_HELP}</p>
+            <!-- IF OSL_RESULT_LEAGUE_START_NOTICE -->
+            <p class="osl-result-reported-message"><strong>{OSL_RESULT_LEAGUE_START_NOTICE}</strong></p>
+            <!-- ENDIF -->
             <!-- IF S_OSL_HAS_GROUPS -->
             <dl class="osl-member-group">
                 <dt><label for="osl_shooter_group">{L_OSL_RESULT_GROUP}</label></dt>
@@ -934,7 +937,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     <input type="checkbox" disabled="disabled" />
                     {L_OSL_SUBMIT_RESULT}
                 </label>
+                <!-- IF not OSL_RESULT_LEAGUE_START_NOTICE -->
                 <p class="osl-result-reported-message"><strong><!-- IF osl_result_competitions.NO_OPEN_PERIOD -->{L_OSL_RESULT_NO_OPEN_PERIOD}<!-- ELSE -->{L_OSL_RESULT_REPORTED_THIS_MONTH}<!-- ENDIF --></strong></p>
+                <!-- ENDIF -->
                 <!-- ELSE -->
                 <!-- IF osl_result_competitions.SHOW_PREVIOUS_PERIOD -->
                 <label class="osl-previous-period-choice">

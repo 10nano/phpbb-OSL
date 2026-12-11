@@ -87,6 +87,7 @@ $lang = array_merge($lang, [
 	'OSL_ERR_PERIOD_CLOSED' => 'Für den gewählten Zeitraum kannst du keine Ergebnisse mehr melden. Prüfe das Wettkampfdatum und die Auswahl des Vormonats.',
 	'OSL_ERR_PREVIOUS_DATE_LIMIT' => 'Bei nachträglichen Meldungen muss das Schießdatum zwischen %1$s und %2$s liegen.',
 	'OSL_RESULT_NO_OPEN_PERIOD' => 'In dieser Disziplin ist derzeit kein Meldezeitraum offen.',
+	'OSL_RESULT_LEAGUE_START_NOTICE' => 'Die Liga %1$s beginnt am %2$s.',
 	'OSL_BEST_ROUNDS'          => 'Anzahl der besten Starts für die Wertung',
 	'OSL_GROUPS_ENABLED'       => 'Optionale Spalte Gruppe / Verein hinzufügen',
 	'OSL_FIELDS_SCHEMA'        => 'Wertungsfelder für diese Disziplin',

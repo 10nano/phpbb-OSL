@@ -87,6 +87,11 @@ $lang = array_merge($lang, [
 	'OSL_ERR_PERIOD_CLOSED' => 'Nie można już zgłosić wyników za wybrany okres. Sprawdź datę zawodów i wybór poprzedniego miesiąca.',
 	'OSL_ERR_PREVIOUS_DATE_LIMIT' => 'Przy zgłaszaniu zaległych wyników data strzelania musi mieścić się w okresie %1$s – %2$s.',
 	'OSL_RESULT_NO_OPEN_PERIOD' => 'Brak otwartego okresu do zgłoszenia wyników w tej konkurencji.',
+	'OSL_RESULT_LEAGUE_START_NOTICE' => 'Liga %1$s rozpocznie się %2$s.',
+	'OSL_RESULT_START_MONTHS' => [
+		1 => 'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca',
+		'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia',
+	],
 	'OSL_BEST_ROUNDS'          => 'Liczba najlepszych startów do punktacji',
 	'OSL_GROUPS_ENABLED'       => 'Dodaj opcjonalną kolumnę Grupa/Klub',
 	'OSL_FIELDS_SCHEMA'        => 'Pola punktacji w tej konkurencji',

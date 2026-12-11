@@ -87,6 +87,7 @@ $lang = array_merge($lang, [
 	'OSL_ERR_PERIOD_CLOSED' => 'Submissions for the selected round are closed. Check the shooting date and previous-month selection.',
 	'OSL_ERR_PREVIOUS_DATE_LIMIT' => 'For late submissions, the shooting date must be between %1$s and %2$s.',
 	'OSL_RESULT_NO_OPEN_PERIOD' => 'There is no open submission period for this discipline.',
+	'OSL_RESULT_LEAGUE_START_NOTICE' => 'League %1$s will start on %2$s.',
 	'OSL_BEST_ROUNDS'          => 'Number of best starts counted towards standings',
 	'OSL_GROUPS_ENABLED'       => 'Add optional Group/Club column',
 	'OSL_FIELDS_SCHEMA'        => 'Scoring fields for this discipline',
