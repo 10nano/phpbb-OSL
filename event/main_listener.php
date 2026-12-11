@@ -723,9 +723,19 @@ class main_listener implements EventSubscriberInterface
             $event['page_data'] = $page_data;
         }
 
+        $short_league_name = trim((string) ($league['short_name'] ?? ''));
+        $league_start = (int) ($windows['rounds'][1]['start_ts'] ?? 0);
+        if ($league_start > $now)
+        {
+            $this->template->assign_var('OSL_RESULT_LEAGUE_START_NOTICE', $this->e($this->language->lang(
+                'OSL_RESULT_LEAGUE_START_NOTICE',
+                $short_league_name !== '' ? $short_league_name : $league['title'],
+                $this->format_date($league_start)
+            )));
+        }
+
         // Prefix discipline headings only in the result-entry form.
         // Competition names in storage, standings and exports stay unchanged.
-        $short_league_name = trim((string) ($league['short_name'] ?? ''));
         foreach ($league['competitions'] as $comp_id => $competition)
         {
             $saved = $existing[$comp_id] ?? null;
