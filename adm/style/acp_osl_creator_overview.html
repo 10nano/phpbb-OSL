@@ -1,0 +1,36 @@
+<!-- INCLUDE overall_header.html -->
+
+<h1>{L_ACP_OSL_CREATOR_OVERVIEW}</h1>
+<p>{L_ACP_OSL_CREATOR_OVERVIEW_EXPLAIN}</p>
+
+<!-- IF .topicrow -->
+<table class="table1">
+    <thead>
+        <tr>
+            <th>{L_ACP_OSL_CREATOR_TOPIC}</th>
+            <th>{L_ACP_OSL_CREATOR_FORUM}</th>
+            <th>{L_ACP_OSL_CREATOR_USERS}</th>
+        </tr>
+    </thead>
+    <tbody>
+        <!-- BEGIN topicrow -->
+        <tr>
+            <td><a href="{topicrow.U_TOPIC}">{topicrow.TOPIC_TITLE}</a></td>
+            <td>{topicrow.FORUM_NAME}</td>
+            <td>
+                <ul>
+                    <!-- BEGIN topicrow.creators -->
+                    <li>{topicrow.creators.USERNAME}</li>
+                    <!-- END topicrow.creators -->
+                </ul>
+            </td>
+        </tr>
+        <!-- END topicrow -->
+    </tbody>
+</table>
+<div class="pagination">{PAGINATION}</div>
+<!-- ELSE -->
+<p>{L_ACP_OSL_CREATOR_OVERVIEW_EMPTY}</p>
+<!-- ENDIF -->
+
+<!-- INCLUDE overall_footer.html -->
