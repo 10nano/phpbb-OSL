@@ -28,7 +28,11 @@
         <!-- END topicrow -->
     </tbody>
 </table>
-<div class="pagination">{PAGINATION}</div>
+<!-- IF .pagination -->
+<div class="pagination">
+    <!-- INCLUDE pagination.html -->
+</div>
+<!-- ENDIF -->
 <!-- ELSE -->
 <p>{L_ACP_OSL_CREATOR_OVERVIEW_EMPTY}</p>
 <!-- ENDIF -->

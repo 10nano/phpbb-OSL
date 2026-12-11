@@ -103,9 +103,14 @@ class main_module
             }
         }
 
-        $template->assign_vars([
-            'PAGINATION' => generate_pagination($this->u_action, $total_topics, $per_page, $start),
-            'TOTAL_TOPICS' => $total_topics,
-        ]);
+        $pagination = $phpbb_container->get('pagination');
+        $pagination->generate_template_pagination(
+            $this->u_action,
+            'pagination',
+            'start',
+            $total_topics,
+            $per_page,
+            $start
+        );
     }
 }
