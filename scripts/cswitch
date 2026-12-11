@@ -29,6 +29,7 @@ git show-ref --verify --quiet "refs/heads/$target" ||
 check_clean
 
 echo "Bieżąca gałąź OSL: $branch"
+echo "UWAGA: Przełączenie na '$target' podmieni pliki w /root/osl używane przez forum."
 read -r -p "Czy przełączyć na '$target'? [t/N] " answer || answer=''
 if [[ ! ${answer,,} =~ ^(t|tak|y|yes)$ ]]; then
     echo 'Anulowano.'
@@ -39,3 +40,4 @@ fi
     fail 'Bieżąca gałąź zmieniła się podczas oczekiwania na potwierdzenie.'
 check_clean
 git switch --no-guess "$target"
+echo "Pliki OSL w /root/osl są teraz z gałęzi '$target'."
