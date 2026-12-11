@@ -727,10 +727,18 @@ class main_listener implements EventSubscriberInterface
         $league_start = (int) ($windows['rounds'][1]['start_ts'] ?? 0);
         if ($league_start > $now)
         {
+            $start_date = $this->format_date($league_start);
+            if ($this->language->get_used_language() === 'pl')
+            {
+                [$year, $month, $day] = explode('-', $start_date);
+                $month_name = $this->language->lang(['OSL_RESULT_START_MONTHS', (int) $month]);
+                $start_date = (int) $day . ' ' . $month_name . ' ' . $year;
+            }
+
             $this->template->assign_var('OSL_RESULT_LEAGUE_START_NOTICE', $this->e($this->language->lang(
                 'OSL_RESULT_LEAGUE_START_NOTICE',
                 $short_league_name !== '' ? $short_league_name : $league['title'],
-                $this->format_date($league_start)
+                $start_date
             )));
         }
 
