@@ -59,6 +59,7 @@ class main_module
         $db->sql_freeresult($result);
 
         $creators_by_forum = [];
+        $parents_by_forum = [];
         $forum_ids = array_values(array_unique($forum_ids));
         if ($forum_ids)
         {
@@ -74,16 +75,32 @@ class main_module
                 $creators_by_forum[(int) $row['forum_id']][] = $row;
             }
             $db->sql_freeresult($result);
+
+            // phpBB's forum tree stores each ancestor as a range containing its descendants.
+            $sql = 'SELECT f.forum_id, parent.forum_name
+                FROM ' . FORUMS_TABLE . ' f
+                INNER JOIN ' . FORUMS_TABLE . ' parent
+                    ON parent.left_id < f.left_id AND parent.right_id > f.right_id
+                WHERE ' . $db->sql_in_set('f.forum_id', $forum_ids) . '
+                ORDER BY f.forum_id ASC, parent.left_id ASC';
+            $result = $db->sql_query($sql);
+            while ($row = $db->sql_fetchrow($result))
+            {
+                $parents_by_forum[(int) $row['forum_id']][] = $row['forum_name'];
+            }
+            $db->sql_freeresult($result);
         }
 
         foreach ($topics as $topic)
         {
             $topic_id = (int) $topic['topic_id'];
             $forum_id = (int) $topic['forum_id'];
+            $forum_path = $parents_by_forum[$forum_id] ?? [];
+            $forum_path[] = $topic['forum_name'];
 
             $template->assign_block_vars('topicrow', [
                 'TOPIC_TITLE' => utf8_htmlspecialchars((string) $topic['topic_title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-                'FORUM_NAME' => utf8_htmlspecialchars((string) $topic['forum_name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                'FORUM_PATH' => utf8_htmlspecialchars(implode(' › ', $forum_path)),
                 'U_TOPIC' => $topic_id ? append_sid("{$phpbb_root_path}viewtopic.$phpEx", 't=' . $topic_id) : '',
                 'U_FORUM' => append_sid("{$phpbb_root_path}viewforum.$phpEx", 'f=' . $forum_id),
             ]);
