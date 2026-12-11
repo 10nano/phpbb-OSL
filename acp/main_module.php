@@ -118,6 +118,8 @@ class main_module
             }
         }
 
+        $template->assign_var('U_OSL_REFRESH', $this->u_action . '&amp;start=' . $start);
+
         $pagination = $phpbb_container->get('pagination');
         $pagination->generate_template_pagination(
             $this->u_action,

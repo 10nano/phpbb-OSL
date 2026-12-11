@@ -13,7 +13,8 @@ if (empty($lang) || !is_array($lang))
 $lang = array_merge($lang, [
     'ACP_OSL_TITLE' => 'Online Shooting League',
     'ACP_OSL_CREATOR_OVERVIEW' => 'Uprawnienia twórców lig',
-    'ACP_OSL_CREATOR_OVERVIEW_EXPLAIN' => 'Zestawienie pokazuje fora z nadanymi uprawnieniami do tworzenia lig, ich tematy oraz użytkowników z przydziałem. Nadal wymagane jest zwykłe uprawnienie phpBB do zakładania tematów.',
+    'ACP_OSL_CREATOR_OVERVIEW_EXPLAIN' => 'Zestawienie pokazuje fora z nadanymi uprawnieniami do tworzenia lig, ich tematy oraz użytkowników z przydziałem.',
+    'ACP_OSL_CREATOR_REFRESH' => 'Odśwież',
     'ACP_OSL_CREATOR_TOPIC' => 'Temat',
     'ACP_OSL_CREATOR_FORUM' => 'Forum',
     'ACP_OSL_CREATOR_USERS' => 'Uprawnieni użytkownicy',
