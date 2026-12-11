@@ -88,6 +88,10 @@ $lang = array_merge($lang, [
 	'OSL_ERR_PREVIOUS_DATE_LIMIT' => 'Při dodatečném hlášení výsledků musí datum střelby spadat do období %1$s – %2$s.',
 	'OSL_RESULT_NO_OPEN_PERIOD' => 'V této disciplíně právě nelze hlásit výsledky za žádné období.',
 	'OSL_RESULT_LEAGUE_START_NOTICE' => 'Liga %1$s začne dne %2$s.',
+	'OSL_RESULT_START_MONTHS' => [
+		1 => 'ledna', 'února', 'března', 'dubna', 'května', 'června',
+		'července', 'srpna', 'září', 'října', 'listopadu', 'prosince',
+	],
 	'OSL_BEST_ROUNDS'          => 'Počet nejlepších startů započítávaných do hodnocení',
 	'OSL_GROUPS_ENABLED'       => 'Přidat volitelný sloupec Skupina / Klub',
 	'OSL_FIELDS_SCHEMA'        => 'Pole pro bodování v této disciplíně',
