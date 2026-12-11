@@ -1,0 +1,41 @@
+#!/bin/bash
+set -euo pipefail
+
+fail()
+{
+    echo "BŁĄD: $*" >&2
+    exit 1
+}
+
+check_clean()
+{
+    local changes
+    changes=$(git status --porcelain --untracked-files=all)
+    [[ -z $changes ]] || fail 'Zapisz lub odłóż lokalne zmiany przed przełączeniem.'
+}
+
+cd /root/osl || fail 'Nie można wejść do /root/osl.'
+[[ -e .git ]] || fail 'Brak repozytorium Git w /root/osl.'
+
+branch=$(git branch --show-current)
+case $branch in
+    main) target=production ;;
+    production) target=main ;;
+    '') fail 'HEAD nie jest przypisany do gałęzi.' ;;
+    *) fail "Nieobsługiwana gałąź: $branch. Oczekiwano main lub production." ;;
+esac
+git show-ref --verify --quiet "refs/heads/$target" ||
+    fail "Brak lokalnej gałęzi $target."
+check_clean
+
+echo "Bieżąca gałąź OSL: $branch"
+read -r -p "Czy przełączyć na '$target'? [t/N] " answer || answer=''
+if [[ ! ${answer,,} =~ ^(t|tak|y|yes)$ ]]; then
+    echo 'Anulowano.'
+    exit 0
+fi
+
+[[ $(git branch --show-current) == "$branch" ]] ||
+    fail 'Bieżąca gałąź zmieniła się podczas oczekiwania na potwierdzenie.'
+check_clean
+git switch --no-guess "$target"
