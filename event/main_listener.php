@@ -78,6 +78,7 @@ class main_listener implements EventSubscriberInterface
             'core.viewtopic_get_post_data' => 'viewtopic_pin_league_rules',
             'core.viewtopic_modify_post_data' => 'viewtopic_preload_league_data',
             'core.viewtopic_modify_post_row' => 'viewtopic_modify_post_row',
+            'core.parse_attachments_modify_template_data' => 'show_result_attachment_thumbnail',
             'core.viewtopic_modify_post_action_conditions' => 'allow_league_author_edit',
             'core.posting_modify_cannot_edit_conditions' => 'allow_league_author_posting_edit',
         ];
@@ -1932,6 +1933,44 @@ class main_listener implements EventSubscriberInterface
             }
         }
         $this->template->assign_vars($standings_vars);
+    }
+
+    public function show_result_attachment_thumbnail($event)
+    {
+        $attachment = $event['attachment'];
+        $post_id = (int) ($attachment['post_msg_id'] ?? 0);
+        if ($event['preview'] || !empty($attachment['in_message'])
+            || empty($this->cached_post_results[$post_id]) || !$this->user->optionget('viewimg'))
+        {
+            return;
+        }
+
+        $block = $event['block_array'];
+        $extension = $attachment['extension'];
+        $extensions = $event['extensions'];
+        if (!empty($block['S_DENIED']) || !empty($block['S_THUMBNAIL'])
+            || empty($block['U_DOWNLOAD_LINK'])
+            || ($extensions[$extension]['display_cat'] ?? false) != ATTACHMENT_CATEGORY_IMAGE)
+        {
+            return;
+        }
+
+        // Preview raster images through phpBB's download endpoint, even in link-only mode.
+        $mime = strtolower((string) ($attachment['mimetype'] ?? ''));
+        if (!in_array($mime, ['image/jpeg', 'image/pjpeg', 'image/png', 'image/x-png',
+            'image/gif', 'image/webp', 'image/bmp', 'image/avif'], true))
+        {
+            return;
+        }
+
+        $block['THUMB_IMAGE'] = $block['U_INLINE_LINK'] ?? $block['U_DOWNLOAD_LINK'];
+        if (!empty($block['S_FILE']))
+        {
+            $block['U_DOWNLOAD_LINK'] .= '&amp;mode=view';
+        }
+        $block['S_THUMBNAIL'] = true;
+        unset($block['S_IMAGE'], $block['S_FILE']);
+        $event['block_array'] = $block;
     }
 
     public function viewtopic_modify_post_row($event)
