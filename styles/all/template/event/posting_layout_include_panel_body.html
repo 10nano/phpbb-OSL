@@ -126,8 +126,8 @@ var oslShowWarning = (function () {
                 <div class="osl-config-row">
                     <label for="osl_extension_days">{L_OSL_EXTENSION_DAYS}</label>
                     <div class="osl-number-controls">
-                        <input class="inputbox osl-form-input osl-form-input-number" type="number" id="osl_extension_days" name="osl_extension_days" min="0" max="7" step="1" inputmode="numeric" value="{OSL_EXTENSION_DAYS}" aria-describedby="osl-extension-range" />
-                        <span class="osl-number-range" id="osl-extension-range">0–7</span>
+                        <input class="inputbox osl-form-input osl-form-input-number" type="number" id="osl_extension_days" name="osl_extension_days" min="0" max="{OSL_MAX_EXTENSION_DAYS}" step="1" inputmode="numeric" value="{OSL_EXTENSION_DAYS}" aria-describedby="osl-extension-range" />
+                        <span class="osl-number-range" id="osl-extension-range">0–{OSL_MAX_EXTENSION_DAYS}</span>
                     </div>
                 </div>
                 <div class="osl-config-row">

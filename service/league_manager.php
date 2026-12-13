@@ -4,6 +4,8 @@ namespace tennano\osl\service;
 
 class league_manager
 {
+    public const MAX_EXTENSION_DAYS = 14;
+
     protected $db;
     protected $leagues_table;
     protected $competitions_table;
@@ -61,7 +63,7 @@ class league_manager
         $rounds = $this->generate_rounds((int) $league['start_date'], (int) $league['duration_months']);
         $current = $this->get_round_index_for_date($now, (int) $league['start_date'], (int) $league['duration_months']);
         $previous = 0;
-        $extra_days = max(0, min(7, (int) ($league['extension_days'] ?? 0)));
+        $extra_days = max(0, min(self::MAX_EXTENSION_DAYS, (int) ($league['extension_days'] ?? 0)));
         if ($extra_days > 0)
         {
             $zone = new \DateTimeZone('Europe/Warsaw');

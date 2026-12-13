@@ -3,6 +3,7 @@
 namespace tennano\osl\event;
 
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use tennano\osl\service\league_manager;
 use tennano\osl\service\result_markers;
 
 class main_listener implements EventSubscriberInterface
@@ -256,7 +257,7 @@ class main_listener implements EventSubscriberInterface
         {
             return (int) $round['start_ts'];
         }
-        $days = min(7, $extension_days);
+        $days = min(league_manager::MAX_EXTENSION_DAYS, $extension_days);
         $end_day = (new \DateTimeImmutable('@' . (int) $round['end_ts']))
             ->setTimezone(new \DateTimeZone('Europe/Warsaw'))->setTime(0, 0, 0);
         $earliest = $end_day->modify('-' . ($days - 1) . ' days')->getTimestamp();
@@ -538,6 +539,7 @@ class main_listener implements EventSubscriberInterface
                 'OSL_START_DATE' => $this->e($league ? $this->format_start_month((int) $league['start_date']) : $start),
                 'OSL_DURATION_MONTHS' => $league ? (int) $league['duration_months'] : $this->request->variable('osl_duration_months', 12),
                 'OSL_BEST_ROUNDS' => $this->request->variable('osl_best_rounds', (int) ($league['best_rounds_count'] ?? 8)),
+                'OSL_MAX_EXTENSION_DAYS' => league_manager::MAX_EXTENSION_DAYS,
                 'OSL_EXTENSION_DAYS' => $this->request->variable('osl_extension_days', (int) ($league['extension_days'] ?? 0)),
                 'OSL_GROUPS_ENABLED' => !$league && $this->request->is_set_post('osl_form_league')
                     ? $this->request->is_set_post('osl_groups_enabled')
@@ -1096,9 +1098,9 @@ class main_listener implements EventSubscriberInterface
                     }
                     $used_colors[$option['color']] = true;
                 }
-                if ($extension_days < 0 || $extension_days > 7)
+                if ($extension_days < 0 || $extension_days > league_manager::MAX_EXTENSION_DAYS)
                 {
-                    $errors[] = $this->language->lang('OSL_ERR_EXTENSION_DAYS');
+                    $errors[] = $this->language->lang('OSL_ERR_EXTENSION_DAYS', league_manager::MAX_EXTENSION_DAYS);
                 }
                 if ($duration < 1 || $duration > 24 || $best < 1 || $best > $duration)
                 {
