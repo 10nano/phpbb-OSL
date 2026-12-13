@@ -35,7 +35,16 @@ tmp=$(mktemp "${state}.XXXXXX")
 trap 'rm -f -- "$tmp"' EXIT
 jq -n --arg branch "$branch" --arg before "$before" --arg after "$target" --arg saved_at "$(date -Iseconds)" '$ARGS.named' > "$tmp"
 mv -- "$tmp" "$state"
-git merge --ff-only "$target" || fail "Aktualizacja nie powiodła się. Zapis pozostawiono: $state"
+update_files()
+{
+    # Only the deployed OSL checkout needs the web server to read new files.
+    if [[ $(git rev-parse --show-toplevel) -ef /root/osl ]]; then
+        (umask 022; git merge --ff-only "$target")
+    else
+        git merge --ff-only "$target"
+    fi
+}
+update_files || fail "Aktualizacja nie powiodła się. Zapis pozostawiono: $state"
 [[ $(git rev-parse HEAD) == "$target" ]] || fail 'Nieoczekiwany HEAD.'
 echo "Gotowe. cget: ${before:0:8} -> ${target:0:8}"
 echo 'Aby cofnąć aktualizację, uruchom cback.'

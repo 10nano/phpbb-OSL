@@ -18,7 +18,12 @@ echo "Gałąź: $branch; wycofanie: ${after:0:8} -> ${before:0:8}"
 read -r -p 'Czy wycofać ostatnie cget? [t/N] ' a || exit 0
 [[ ${a,,} =~ ^(t|tak|y|yes)$ ]] || { echo 'Anulowano.'; exit 0; }
 check
-git reset --hard "$before"
+# Restore readable files in the deployed OSL checkout.
+if [[ $(git rev-parse --show-toplevel) -ef /root/osl ]]; then
+    (umask 022; git reset --hard "$before")
+else
+    git reset --hard "$before"
+fi
 [[ $(git rev-parse HEAD) == "$before" ]] || fail 'Nie potwierdzono cofnięcia.'
 rm -- "$state"
 echo 'Cofnięto ostatnie cget. GitHub i origin bez zmian.'

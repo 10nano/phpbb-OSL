@@ -39,5 +39,6 @@ fi
 [[ $(git branch --show-current) == "$branch" ]] ||
     fail 'Bieżąca gałąź zmieniła się podczas oczekiwania na potwierdzenie.'
 check_clean
-git switch --no-guess "$target"
+# Keep files and directories created by Git readable by the web server.
+(umask 022; git switch --no-guess "$target")
 echo "Pliki OSL w /root/osl są teraz z gałęzi '$target'."
