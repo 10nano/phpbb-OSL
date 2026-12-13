@@ -1050,3 +1050,14 @@ textarea#message.osl-reply-instructions-placeholder::-webkit-input-placeholder {
     height: auto !important;
     object-fit: contain;
 }
+
+/* Remove the reserved height for empty post text between results and attachments. */
+.osl-post-results.osl-post-result-with-attachments {
+    margin-bottom: 5px;
+}
+.osl-post-result-with-attachments ~ .content {
+    min-height: 0 !important;
+}
+.osl-post-result-with-attachments ~ .attachbox {
+    margin-top: 3px;
+}
