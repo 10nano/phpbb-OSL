@@ -622,6 +622,24 @@ textarea#message.osl-reply-instructions-placeholder::-webkit-input-placeholder {
     .osl-creator-admin th:first-child { width: 48%; }
 }
 
+#osl-league-panel .osl-standings-options {
+    margin: 0.6em 0;
+}
+#osl-league-panel .osl-standings-option:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(10em, max-content) max-content max-content;
+    align-items: baseline;
+    gap: 0.15em 0.75em;
+}
+@media (max-width: 600px) {
+    #osl-league-panel .osl-standings-option:not([hidden]) {
+        grid-template-columns: max-content max-content;
+    }
+    #osl-league-panel .osl-standings-option > span {
+        grid-column: 1 / -1;
+    }
+}
+
 /* Optional decimal and 10X controls, independent of the phpBB theme. */
 #osl-league-panel .osl-decimal-config,
 #osl-league-panel .osl-tenx-config,

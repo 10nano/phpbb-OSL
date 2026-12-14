@@ -5,6 +5,7 @@ namespace tennano\osl\event;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use tennano\osl\service\league_manager;
 use tennano\osl\service\result_markers;
+use tennano\osl\service\standings_options;
 
 class main_listener implements EventSubscriberInterface
 {
@@ -360,6 +361,9 @@ class main_listener implements EventSubscriberInterface
         $field_maxs = $this->request->variable('osl_comp_field_max', [[0.0]]);
         $field_decimal = $this->request->variable('osl_comp_field_decimal', [[0]]);
         $field_tenx = $this->request->variable('osl_comp_field_tenx', [[0]]);
+        $standings_defined = $this->request->variable('osl_comp_standings_defined', [0]);
+        $standings_show = $this->request->variable('osl_comp_standings_show', [[0]]);
+        $standings_tiebreak = $this->request->variable('osl_comp_standings_tiebreak', [[0]]);
         $output = [];
         foreach ($names as $slot => $name)
         {
@@ -399,13 +403,47 @@ class main_listener implements EventSubscriberInterface
                     $fields[] = $definition;
                 }
             }
+            $options = null;
+            if (!empty($standings_defined[$slot]))
+            {
+                $options = [];
+                foreach (array_keys(standings_options::DEFAULTS) as $key)
+                {
+                    $options[$key] = [
+                        'show' => !empty($standings_show[$slot][$key]),
+                        'tiebreak' => !empty($standings_tiebreak[$slot][$key]),
+                    ];
+                }
+                $options = standings_options::normalize($options);
+            }
             $output[] = [
                 'id' => (int) ($ids[$slot] ?? 0),
                 'name' => $name,
                 'fields_schema' => $fields,
+                'standings_options' => $options,
             ];
         }
         return $output;
+    }
+
+    protected function assign_standings_options(string $block, array $options, bool $has_tenx): void
+    {
+        $labels = [
+            'tenx_best' => 'OSL_COL_TENX_SUM',
+            'total_all' => 'OSL_STANDINGS_TOTAL_ALL',
+            'average' => 'OSL_STANDINGS_AVERAGE',
+            'starts' => 'OSL_COL_STARTS',
+        ];
+        foreach ($options as $key => $option)
+        {
+            $this->template->assign_block_vars($block, [
+                'KEY' => $key,
+                'NAME' => $this->language->lang($labels[$key]),
+                'SHOW' => $option['show'],
+                'TIEBREAK' => $option['tiebreak'],
+                'HIDDEN' => $key === 'tenx_best' && !$has_tenx,
+            ]);
+        }
     }
 
     protected function submitted_competition_ids(): array
@@ -594,13 +632,6 @@ class main_listener implements EventSubscriberInterface
             {
                 $definitions = $this->posted_competitions();
             }
-            elseif ($league)
-            {
-                foreach ($league['competitions'] as $comp)
-                {
-                    $definitions[] = ['id' => $comp['competition_id'], 'name' => $comp['title'], 'fields_schema' => $comp['fields_schema']];
-                }
-            }
             // Always render saved scoring definitions from the database.
             if ($league)
             {
@@ -609,15 +640,22 @@ class main_listener implements EventSubscriberInterface
                 foreach ($league['competitions'] as $id => $stored)
                 {
                     $name = $stored['title'];
+                    $options = $stored['standings_options'];
                     foreach ($posted as $candidate)
                     {
                         if ((int) $candidate['id'] === (int) $id)
                         {
                             $name = $candidate['name'];
+                            $options = $candidate['standings_options'] ?? $options;
                             break;
                         }
                     }
-                    $definitions[] = ['id' => $id, 'name' => $name, 'fields_schema' => $stored['fields_schema']];
+                    $definitions[] = [
+                        'id' => $id,
+                        'name' => $name,
+                        'fields_schema' => $stored['fields_schema'],
+                        'standings_options' => $options,
+                    ];
                 }
                 foreach ($posted as $candidate)
                 {
@@ -631,6 +669,7 @@ class main_listener implements EventSubscriberInterface
             {
                 $definitions = [['id' => 0, 'name' => $this->language->lang('OSL_DEFAULT_COMPETITION_NAME'), 'fields_schema' => [['name' => $this->language->lang('OSL_DEFAULT_FIELD_NAME'), 'min' => 0, 'max' => 40]]]];
             }
+            $this->assign_standings_options('osl_standings_defaults', standings_options::DEFAULTS, false);
             foreach ($definitions as $slot => $comp)
             {
                 $this->template->assign_block_vars('osl_competitions', [
@@ -639,6 +678,11 @@ class main_listener implements EventSubscriberInterface
                     'NAME' => $this->e($comp['name']),
                     'LOCKED' => (bool) $comp['id'],
                 ]);
+                $this->assign_standings_options(
+                    'osl_competitions.standings',
+                    $comp['standings_options'] ?? standings_options::DEFAULTS,
+                    $this->manager->competition_has_tenx($comp)
+                );
                 foreach ($comp['fields_schema'] as $i => $field)
                 {
                     $this->template->assign_block_vars('osl_competitions.fields', [
@@ -1513,6 +1557,10 @@ class main_listener implements EventSubscriberInterface
                     'sort_order' => $position,
                     'fields_schema' => json_encode($comp['fields_schema'], JSON_UNESCAPED_UNICODE),
                 ];
+                if ($comp['standings_options'] !== null)
+                {
+                    $comp_sql['standings_options'] = json_encode($comp['standings_options']);
+                }
                 if ($comp['id'])
                 {
                     unset($comp_sql['fields_schema'], $comp_sql['sort_order']);
@@ -1854,10 +1902,7 @@ class main_listener implements EventSubscriberInterface
         $configured_best = (int) $league['best_rounds_count'];
         // 0 means all rounds count towards the best-round total.
         $effective_best = $configured_best > 0 ? min($configured_best, $duration_months) : $duration_months;
-        // When all league rounds count, the best total and grand total are identical.
-        $show_total_all = $effective_best < $duration_months;
-        $standings_vars['S_OSL_SHOW_TOTAL_ALL'] = $show_total_all;
-        $standings_vars['OSL_BEST_TOTAL_LABEL'] = $this->e($show_total_all
+        $standings_vars['OSL_BEST_TOTAL_LABEL'] = $this->e($effective_best < $duration_months
             ? $this->language->lang('OSL_COL_TOTAL_BEST', $effective_best, $duration_months)
             : $this->language->lang('OSL_COL_TOTAL'));
 
@@ -1881,12 +1926,18 @@ class main_listener implements EventSubscriberInterface
         foreach ($league['competitions'] as $comp_id => $comp)
         {
             $updated = $competition_updates[$comp_id] ?? null;
+            $has_tenx = $this->manager->competition_has_tenx($comp);
+            $options = $comp['standings_options'] ?? standings_options::DEFAULTS;
             $table = [
                 'NAME' => $this->e($comp['title']),
                 'UPDATED' => $updated !== null
                     ? $this->e($this->manager->format_competition_update($updated, $this->language))
                     : '',
-                'HAS_TENX' => $this->manager->competition_has_tenx($comp),
+                'HAS_TENX' => $has_tenx,
+                'SHOW_SUM_X' => $has_tenx && $options['tenx_best']['show'],
+                'SHOW_TOTAL_ALL' => $options['total_all']['show'],
+                'SHOW_AVERAGE' => $options['average']['show'],
+                'SHOW_STARTS' => $options['starts']['show'],
                 'HAS_STANDINGS' => !empty($this->cached_standings[$topic_id][$comp_id]),
                 'rounds' => [],
                 'standings' => [],

@@ -204,6 +204,8 @@ class league_manager
         while ($row = $this->db->sql_fetchrow($res))
         {
             $row['fields_schema'] = json_decode($row['fields_schema'], true) ?: [];
+            $options = json_decode($row['standings_options'] ?? '', true);
+            $row['standings_options'] = standings_options::normalize(is_array($options) ? $options : []);
             $items[(int) $row['competition_id']] = $row;
         }
         $this->db->sql_freeresult($res);
@@ -274,12 +276,18 @@ class league_manager
         $standings = [];
         foreach ($players as $comp_id => $player_data)
         {
-            $standings[$comp_id] = $this->calculate_standings($player_data, (int) $league['best_rounds_count']);
+            $competition = $league['competitions'][$comp_id];
+            $options = $competition['standings_options'] ?? standings_options::DEFAULTS;
+            if (!$this->competition_has_tenx($competition))
+            {
+                $options['tenx_best']['tiebreak'] = false;
+            }
+            $standings[$comp_id] = $this->calculate_standings($player_data, (int) $league['best_rounds_count'], $options);
         }
         return $standings;
     }
 
-    protected function calculate_standings(array $players_data, int $best_rounds_count): array
+    protected function calculate_standings(array $players_data, int $best_rounds_count, array $options): array
     {
         $standings = [];
         foreach ($players_data as $player)
@@ -329,32 +337,43 @@ class league_manager
             ];
         }
 
-        usort($standings, static function ($a, $b) {
-            // Best starts: points, then 10X. All starts: points, then 10X.
-            // Then highest single score, followed by more starts.
-            // Nickname ordering is only for display and does not break ranking ties.
-            foreach (['total_best', 'tenx_best', 'total_all', 'tenx_all', 'highest_single', 'starts'] as $key)
+        $criteria = ['total_best'];
+        foreach ($options as $key => $option)
+        {
+            if ($option['show'] && $option['tiebreak'])
             {
-                $cmp = $b[$key] <=> $a[$key];
+                $criteria[] = $key;
+            }
+        }
+        $compare = static function (array $a, array $b) use ($criteria): int {
+            foreach ($criteria as $key)
+            {
+                // Compare the average at the precision shown in the standings.
+                $cmp = $key === 'average'
+                    ? round($b[$key], 2) <=> round($a[$key], 2)
+                    : $b[$key] <=> $a[$key];
                 if ($cmp !== 0)
                 {
                     return $cmp;
                 }
             }
-            return strnatcasecmp($a['username'], $b['username']);
+            return 0;
+        };
+        // Nickname ordering is only for display and does not break ranking ties.
+        usort($standings, static function (array $a, array $b) use ($compare): int {
+            return $compare($a, $b) ?: strnatcasecmp($a['username'], $b['username']);
         });
 
         $prev = null;
         $rank = 0;
         foreach ($standings as $pos => &$player)
         {
-            $signature = [$player['total_best'], $player['tenx_best'], $player['total_all'], $player['tenx_all'], $player['highest_single'], $player['starts']];
-            if ($prev === null || $signature !== $prev)
+            if ($prev === null || $compare($prev, $player) !== 0)
             {
                 $rank = $pos + 1;
             }
             $player['rank'] = $rank;
-            $prev = $signature;
+            $prev = $player;
         }
         unset($player);
         return $standings;
