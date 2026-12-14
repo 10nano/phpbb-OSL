@@ -484,19 +484,28 @@ class pdf_writer
                         }
                         else
                         {
-                            // Other headings keep the previous indentation and wrapping.
                             $header_padding = $index === 0 ? 3.0 : 15.0;
+                            $tiebreak = !empty($column['tiebreak']);
+                            $marker_width = $tiebreak ? $this->text_width('=', 6) : 0.0;
                             $headingLines = $this->header_lines(
-                                (string) $column['title'], $width - $header_padding - 3.0
+                                (string) $column['title'], $width - $header_padding - 3.0 - $marker_width
                             );
-                            if (count($headingLines) > 1)
+                            if ($headingLines)
                             {
-                                $out .= $this->text($x + $header_padding, $y + 19.0, $headingLines[0], 8, '1');
-                                $out .= $this->text($x + $header_padding, $y + 8.0, $headingLines[1], 8, '1');
-                            }
-                            elseif ($headingLines)
-                            {
-                                $out .= $this->text($x + $header_padding, $y + 13.0, $headingLines[0], 8, '1');
+                                $heading_x = $x + $header_padding;
+                                $heading_y = $y + 13.0;
+                                if (isset($headingLines[1]))
+                                {
+                                    $out .= $this->text($heading_x, $y + 19.0, $headingLines[0], 8, '1');
+                                    $heading_y = $y + 8.0;
+                                }
+                                $last_line = end($headingLines);
+                                $out .= $this->text($heading_x, $heading_y, $last_line, 8, '1');
+                                if ($tiebreak)
+                                {
+                                    $marker_x = $heading_x + $this->text_width($last_line);
+                                    $out .= $this->text($marker_x, $heading_y + 3.0, '=', 6, '1');
+                                }
                             }
                         }
                         // The full-height separator is drawn after all cell backgrounds.
