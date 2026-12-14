@@ -1434,7 +1434,7 @@ class main_listener implements EventSubscriberInterface
             }
             if (!empty($field['ten_x_enabled']) && (int) ($old_x[$index] ?? 0) !== (int) ($new_x[$index] ?? 0))
             {
-                $add($label . ' – 10X', (int) ($old_x[$index] ?? 0), (int) ($new_x[$index] ?? 0));
+                $add($label . ' – X', (int) ($old_x[$index] ?? 0), (int) ($new_x[$index] ?? 0));
             }
         }
         if ((int) $previous['round_date'] !== (int) $next['round_date'])

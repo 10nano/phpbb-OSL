@@ -46,7 +46,7 @@ class export_writer
                 // Keep the year when a league contains repeated calendar months.
                 $label = $month . ($count > 12 && isset($parts[1]) ? ' ' . $parts[1] : '');
                 $columns[] = ['key' => 'p' . $index, 'title' => $label . ($hasX ? ' PKT' : ''), 'type' => 'number'];
-                if ($hasX) { $columns[] = ['key' => 'x' . $index, 'title' => $label . ' 10X', 'type' => 'number']; }
+                if ($hasX) { $columns[] = ['key' => 'x' . $index, 'title' => $label . ' X', 'type' => 'number']; }
             }
             $rows = [];
             foreach (($standings[$compId] ?? []) as $player)

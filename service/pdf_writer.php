@@ -461,7 +461,7 @@ class pdf_writer
                             && $index > 0 && $columns[$index - 1]['key'] === 'p' . $match[1];
                         if ($is_points || $is_tenx)
                         {
-                            $subheading = $is_points ? 'PKT' : '10X';
+                            $subheading = $is_points ? 'PKT' : 'X';
                             $out .= $this->text(
                                 $x + ($width - $this->text_width($subheading, 8)) / 2.0,
                                 $y + 7.0, $subheading, 8, '1'
