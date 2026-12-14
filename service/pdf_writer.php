@@ -143,6 +143,34 @@ class pdf_writer
     {
         return $color . ' rg ' . sprintf('%.2F %.2F %.2F %.2F re f', $x, $y, $w, $h) . "\n";
     }
+    /** Convert a colour from the OSL palette to PDF RGB operands. */
+    private function rgb(string $hex): string
+    {
+        return sprintf('%.4F %.4F %.4F',
+            hexdec(substr($hex, 1, 2)) / 255,
+            hexdec(substr($hex, 3, 2)) / 255,
+            hexdec(substr($hex, 5, 2)) / 255
+        );
+    }
+
+    private function marker_legend(array $report, float $x, float $y, float $available): string
+    {
+        $size = 9;
+        $title = $report['legend_title'] . ':';
+        $offset = $this->text_width($title, $size) + 10.0;
+        $out = $this->text(0.0, 0.0, $title, $size);
+        foreach ($report['legend'] as $entry)
+        {
+            $label = '– ' . $entry['label'];
+            $out .= $this->rect($offset, 0.0, 17.0, 7.0, $this->rgb($entry['color']));
+            $out .= $this->text($offset + 21.0, 0.0, $label, $size);
+            $offset += 21.0 + $this->text_width($label, $size) + 12.0;
+        }
+        // Keep the full legend on one line even with several long labels.
+        $scale = min(1.0, $available / $offset);
+        return sprintf("q %.6F 0 0 1 %.2F %.2F cm\n", $scale, $x, $y) . $out . "Q\n";
+    }
+
     private function line(float $x1, float $y1, float $x2, float $y2, bool $vertical = false): string
     {
         return ($vertical ? '0.20 G 1.00 w ' : '0.38 G 0.45 w ') . sprintf('%.2F %.2F m %.2F %.2F l S', $x1, $y1, $x2, $y2) . "\n";
@@ -371,7 +399,9 @@ class pdf_writer
             $tableScale = min(1.25, ($pageW - 2.0 * $margin) / max(1.0, $widestSlice));
             $headerBottom = $pageH - 138.0;
             $tableTop = $headerBottom + $headerH;
-            $bottomLimit = 55.0; // Leave room for the page footer.
+            // Leave room for the footer and, when present, the legend.
+            $has_legend = !empty($report['legend']);
+            $bottomLimit = $has_legend ? 69.0 : 55.0;
             $rowsPerPage = max(1, (int) floor(
                 (($tableTop - $bottomLimit) / $tableScale - $headerH) / $rowH
             ));
@@ -481,8 +511,14 @@ class pdf_writer
                         foreach ($columns as $j => $column)
                         {
                             $width = $widths[$j];
-                            $out .= $this->rect($x, $y, $width, $rowH,
-                                ($rowPageIndex * $rowsPerPage + $index) % 2 ? '0.95 0.95 0.95' : '0.84 0.84 0.84');
+                            $colors = null;
+                            if (preg_match('/^[px](\d+)$/', $column['key'], $round))
+                            {
+                                $colors = $record['round_colors'][(int) $round[1]] ?? null;
+                            }
+                            $background = $colors ? $this->rgb($colors[0])
+                                : (($rowPageIndex * $rowsPerPage + $index) % 2 ? '0.95 0.95 0.95' : '0.84 0.84 0.84');
+                            $out .= $this->rect($x, $y, $width, $rowH, $background);
                             $value = $record[$column['key']] ?? null;
                             $display = $value === null ? '-' : (string) $value;
                             // Indent non-ranking columns 12 pt further without moving rank numbers.
@@ -499,7 +535,8 @@ class pdf_writer
                             {
                                 $text_x = $x + ($width - $this->text_width($display, 8)) / 2.0;
                             }
-                            $out .= $this->text($text_x, $y + 7.0, $display, 8);
+                            $foreground = $colors ? ($colors[1] === '#ffffff' ? '1' : '0') : '0.1';
+                            $out .= $this->text($text_x, $y + 7.0, $display, 8, $foreground);
                             // The full-height separator is drawn after all cell backgrounds.
                             $x += $width;
                         }
@@ -525,6 +562,11 @@ class pdf_writer
                     $out .= $this->vertical_separator($separatorX, $headerBottom, $headerBottom + $headerH, true);
                     $out .= "Q\n";
 
+                    if ($has_legend)
+                    {
+                        $table_bottom = $tableTop - ($tableTop - $y) * $tableScale;
+                        $out .= $this->marker_legend($report, $margin, $table_bottom - 15.0, $pageW - 2.0 * $margin);
+                    }
                     $out .= $this->text($margin, 32.0,
                         'OSL | ' . $this->abbreviate($competition['title'], 80) . ' | ' . $pageNumber . '/' . $totalPages, 9);
                     $pages[] = ['content' => $out, 'width' => $pageW, 'height' => $pageH];

@@ -17,6 +17,7 @@ $lang = array_merge($lang, [
     'OSL_ERR_MARKER_COLOR_USED' => 'Two or more options have the same colour. Choose a different colour for each option.',
     'OSL_MARKER' => 'Result label',
     'OSL_MARKER_NAME' => 'Option name',
+    'OSL_MARKER_LEGEND' => 'Legend',
     'OSL_MARKER_COLOR' => 'Option colour',
     'OSL_MARKER_HEX' => 'Colour code for BBCode',
     'OSL_MARKER_ADD' => 'Add option',

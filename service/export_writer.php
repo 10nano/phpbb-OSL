@@ -11,7 +11,12 @@ class export_writer
         $best = (int) $league['best_rounds_count'];
         $effective = $best > 0 ? min($best, $count) : $count;
         $all = $effective >= $count;
-        $report = ['title' => (string) $league['title'], 'competitions' => []];
+        $report = [
+            'title' => (string) $league['title'],
+            'competitions' => [],
+            'legend_title' => $labels['legend'],
+            'legend' => result_markers::legend($league),
+        ];
         foreach ($league['competitions'] as $compId => $comp)
         {
             $hasX = false;
@@ -55,10 +60,16 @@ class export_writer
                     'all' => (float) $player['total_all'],
                     'average' => round((float) $player['average'], 2),
                     'starts' => (int) $player['starts'],
+                    'round_colors' => [],
                 ];
                 foreach ($rounds as $index => $_round)
                 {
                     $record['p' . $index] = array_key_exists($index, $player['round_scores']) ? (float) $player['round_scores'][$index] : null;
+                    if ($record['p' . $index] !== null && !empty($player['round_markers'][$index]))
+                    {
+                        $marker = json_decode(result_markers::current($league, $player['round_markers'][$index]), true);
+                        $record['round_colors'][$index] = result_markers::PALETTE[$marker['color'] ?? ''] ?? null;
+                    }
                     if ($hasX)
                     {
                         $record['x' . $index] = array_key_exists($index, $player['round_scores']) ? (int) ($player['round_tenx'][$index] ?? 0) : null;
@@ -108,6 +119,16 @@ class export_writer
                 $out .= implode(';', $values) . "\r\n";
             }
             $out .= "\r\n";
+        }
+        if (!empty($report['legend']))
+        {
+            $cells = [$this->csv_cell($report['legend_title'] . ':')];
+            foreach ($report['legend'] as $marker)
+            {
+                $cells[] = $this->csv_cell(strtoupper($marker['color']));
+                $cells[] = $this->csv_cell($marker['label']);
+            }
+            $out .= implode(';', $cells) . "\r\n";
         }
         return $out;
     }
