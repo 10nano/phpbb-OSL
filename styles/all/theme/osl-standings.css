@@ -147,6 +147,23 @@
 .osl-standings table.osl-results-table .osl-col-round { min-width: 35px; }
 .osl-standings table.osl-results-table .osl-col-summary { min-width: 44px; }
 
+/* Keep the summary columns above the scrolling rounds. */
+.osl-standings .osl-pinned-summary .osl-pinned-cell {
+    position: sticky;
+    inset-inline-start: var(--osl-pin-offset);
+    z-index: 1;
+}
+.osl-standings .osl-pinned-summary thead .osl-pinned-cell {
+    z-index: 2;
+}
+.osl-standings .osl-pinned-summary .osl-pinned-edge::after {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    border-inline-end: 1px solid #202020;
+    content: "";
+}
+
 /* League configuration and result forms use the OSL color palette.
    Keep phpBB tab layout and JavaScript classes unchanged. */
 #osl-league-panel,
