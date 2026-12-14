@@ -20,6 +20,8 @@ class main_listener implements EventSubscriberInterface
     protected $results_table;
     protected $creator_permissions;
     protected $controller_helper;
+    protected $phpbb_root_path;
+    protected $php_ext;
     protected $pending_group_change = null;
     protected $correction_comment = '';
     protected $protected_result_post = null;
@@ -43,7 +45,9 @@ class main_listener implements EventSubscriberInterface
         string $results_table,
         \tennano\osl\service\creator_permissions $creator_permissions,
         \phpbb\controller\helper $controller_helper,
-        string $corrections_table
+        string $corrections_table,
+        string $phpbb_root_path,
+        string $php_ext
     ) {
         $this->manager = $manager;
         $this->template = $template;
@@ -58,6 +62,8 @@ class main_listener implements EventSubscriberInterface
         $this->creator_permissions = $creator_permissions;
         $this->controller_helper = $controller_helper;
         $this->corrections_table = $corrections_table;
+        $this->phpbb_root_path = $phpbb_root_path;
+        $this->php_ext = $php_ext;
     }
 
     public static function getSubscribedEvents()
@@ -1911,10 +1917,14 @@ class main_listener implements EventSubscriberInterface
                 foreach ($rounds as $index => $round)
                 {
                     $has_round = array_key_exists($index, $player['round_scores']);
+                    $post_id = $player['round_post_ids'][$index] ?? 0;
                     $marker = result_markers::current($league, $player['round_markers'][$index] ?? '');
                     $standing['scores'][] = result_markers::display($marker) + [
                         'VALUE' => $has_round ? $player['round_scores'][$index] : '–',
                         'TENX' => $has_round ? (int) ($player['round_tenx'][$index] ?? 0) : '–',
+                        'U_POST' => $post_id > 0
+                            ? append_sid($this->phpbb_root_path . 'viewtopic.' . $this->php_ext, 'p=' . $post_id) . '#p' . $post_id
+                            : '',
                     ];
                 }
                 $table['standings'][] = $standing;
