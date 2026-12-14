@@ -31,6 +31,7 @@ class main_listener implements EventSubscriberInterface
     protected $cached_post_results = [];
     protected $corrections_table;
     protected $cached_post_corrections = [];
+    protected $forum_last_league_topics = [];
 
     public function __construct(
         \tennano\osl\service\league_manager $manager,
@@ -71,6 +72,8 @@ class main_listener implements EventSubscriberInterface
         return [
             'core.user_setup' => 'load_language_on_setup',
             'core.viewforum_modify_page_title' => 'viewforum_add_creator_management_link',
+            'core.display_forums_before' => 'load_forum_last_league_topics',
+            'core.display_forums_modify_template_vars' => 'add_forum_league_standings_url',
             'core.posting_modify_template_vars' => 'posting_modify_template_vars',
             'core.posting_modify_post_data' => 'remember_result_post_content',
             'core.posting_modify_message_text' => 'prepare_group_change_post',
@@ -96,6 +99,54 @@ class main_listener implements EventSubscriberInterface
         $langs = $event['lang_set_ext'];
         $langs[] = ['ext_name' => 'tennano/osl', 'lang_set' => 'common'];
         $event['lang_set_ext'] = $langs;
+    }
+
+    /** Look up league topics for the visible forum list in one query. */
+    public function load_forum_last_league_topics($event)
+    {
+        $this->forum_last_league_topics = [];
+        $post_ids = [];
+        foreach ($event['forum_rows'] as $row)
+        {
+            $post_id = (int) ($row['forum_last_post_id'] ?? 0);
+            $forum_id = (int) ($row['forum_id_last_post'] ?? 0);
+            if ($post_id > 0 && $forum_id > 0 && ($row['forum_password_last_post'] ?? '') === ''
+                && $this->auth->acl_get('f_read', $forum_id))
+            {
+                $post_ids[$post_id] = $post_id;
+            }
+        }
+        if (!$post_ids)
+        {
+            return;
+        }
+
+        $sql = 'SELECT p.post_id, l.topic_id
+            FROM ' . POSTS_TABLE . ' p
+            JOIN ' . $this->leagues_table . ' l ON l.topic_id = p.topic_id
+            WHERE ' . $this->db->sql_in_set('p.post_id', $post_ids) . '
+                AND p.post_visibility = ' . ITEM_APPROVED;
+        $result = $this->db->sql_query($sql);
+        while ($row = $this->db->sql_fetchrow($result))
+        {
+            $this->forum_last_league_topics[(int) $row['post_id']] = (int) $row['topic_id'];
+        }
+        $this->db->sql_freeresult($result);
+    }
+
+    public function add_forum_league_standings_url($event)
+    {
+        $forum_row = $event['forum_row'];
+        $post_id = (int) $event['row']['forum_last_post_id'];
+        $topic_id = $this->forum_last_league_topics[$post_id] ?? 0;
+        if ($topic_id > 0 && $forum_row['S_DISPLAY_SUBJECT'])
+        {
+            $forum_row['U_OSL_LAST_POST_STANDINGS'] = append_sid(
+                $this->phpbb_root_path . 'viewtopic.' . $this->php_ext,
+                't=' . $topic_id
+            ) . '#osl-standings';
+            $event['forum_row'] = $forum_row;
+        }
     }
 
     public function viewforum_add_creator_management_link($event)
