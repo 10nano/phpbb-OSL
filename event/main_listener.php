@@ -362,8 +362,9 @@ class main_listener implements EventSubscriberInterface
         $field_decimal = $this->request->variable('osl_comp_field_decimal', [[0]]);
         $field_tenx = $this->request->variable('osl_comp_field_tenx', [[0]]);
         $standings_defined = $this->request->variable('osl_comp_standings_defined', [0]);
-        $standings_show = $this->request->variable('osl_comp_standings_show', [[0]]);
-        $standings_tiebreak = $this->request->variable('osl_comp_standings_tiebreak', [[0]]);
+        // phpBB infers array key types from the defaults: numeric slots, named columns.
+        $standings_show = $this->request->variable('osl_comp_standings_show', [['' => 0]]);
+        $standings_tiebreak = $this->request->variable('osl_comp_standings_tiebreak', [['' => 0]]);
         $output = [];
         foreach ($names as $slot => $name)
         {
