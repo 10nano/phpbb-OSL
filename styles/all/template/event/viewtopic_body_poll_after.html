@@ -22,8 +22,8 @@
                         <th class="osl-col-summary"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{OSL_BEST_TOTAL_LABEL}</th>
                         <!-- IF osl_tables.SHOW_SUM_X --><th class="osl-col-summary osl-col-tenx" title="{L_OSL_TENX_BEST_HELP}" rowspan="2">{L_OSL_COL_TENX_SUM}</th><!-- ENDIF -->
                         <!-- IF osl_tables.SHOW_TOTAL_ALL --><th class="osl-col-summary"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_TOTAL_ALL}</th><!-- ENDIF -->
-                        <!-- IF osl_tables.SHOW_AVERAGE --><th class="osl-col-summary"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_AVG}</th><!-- ENDIF -->
                         <!-- IF osl_tables.SHOW_STARTS --><th class="osl-col-starts"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_STARTS}</th><!-- ENDIF -->
+                        <!-- IF osl_tables.SHOW_AVERAGE --><th class="osl-col-summary"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_AVG}</th><!-- ENDIF -->
                         <!-- BEGIN osl_tables.rounds -->
                         <th class="osl-col-round" title="{osl_tables.rounds.FULL_DATE}"<!-- IF osl_tables.HAS_TENX --> colspan="2"<!-- ENDIF -->>{osl_tables.rounds.LABEL}</th>
                         <!-- END osl_tables.rounds -->
@@ -46,8 +46,8 @@
                         <td class="osl-col-summary"><strong>{osl_tables.standings.TOTAL_BEST}</strong></td>
                         <!-- IF osl_tables.SHOW_SUM_X --><td class="osl-col-summary osl-col-tenx">{osl_tables.standings.TENX_BEST}</td><!-- ENDIF -->
                         <!-- IF osl_tables.SHOW_TOTAL_ALL --><td class="osl-col-summary">{osl_tables.standings.TOTAL_ALL}</td><!-- ENDIF -->
-                        <!-- IF osl_tables.SHOW_AVERAGE --><td class="osl-col-summary">{osl_tables.standings.AVERAGE}</td><!-- ENDIF -->
                         <!-- IF osl_tables.SHOW_STARTS --><td class="osl-col-starts">{osl_tables.standings.STARTS}</td><!-- ENDIF -->
+                        <!-- IF osl_tables.SHOW_AVERAGE --><td class="osl-col-summary">{osl_tables.standings.AVERAGE}</td><!-- ENDIF -->
                         <!-- BEGIN osl_tables.standings.scores -->
                         <td class="osl-col-round"<!-- IF osl_tables.standings.scores.MARKER_STYLE --> style="{osl_tables.standings.scores.MARKER_STYLE}" title="{osl_tables.standings.scores.MARKER_LABEL}"<!-- ENDIF -->>
                             <!-- IF osl_tables.standings.scores.U_POST --><a href="{osl_tables.standings.scores.U_POST}">{osl_tables.standings.scores.VALUE}</a><!-- ELSE -->{osl_tables.standings.scores.VALUE}<!-- ENDIF -->
