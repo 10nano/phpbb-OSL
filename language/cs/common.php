@@ -17,6 +17,7 @@ $lang = array_merge($lang, [
     'OSL_ERR_MARKER_COLOR_USED' => 'Nejméně dvě možnosti mají stejnou barvu. Pro každou vyberte jinou barvu z palety.',
     'OSL_MARKER' => 'Označení výsledku',
     'OSL_MARKER_NAME' => 'Název možnosti',
+    'OSL_MARKER_LEGEND' => 'Legenda',
     'OSL_MARKER_COLOR' => 'Barva možnosti',
     'OSL_MARKER_HEX' => 'Kód barvy pro BBCode',
     'OSL_MARKER_ADD' => 'Přidat možnost',

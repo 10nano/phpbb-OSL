@@ -11,6 +11,20 @@ class result_markers
         'orange' => ['#ff963f', '#000000'], 'purple' => ['#66358a', '#ffffff'],
     ];
 
+    public static function legend(array $league): array
+    {
+        $legend = [];
+        foreach (json_decode($league['marker_options'] ?? '', true) ?: [] as $option)
+        {
+            $color = self::PALETTE[$option['color'] ?? ''][0] ?? null;
+            if ($color !== null && is_string($option['label'] ?? null))
+            {
+                $legend[] = ['color' => $color, 'label' => $option['label']];
+            }
+        }
+        return $legend;
+    }
+
     public static function option_id(array $option): string
     {
         return $option['id'] ?? hash('sha256', json_encode($option, JSON_UNESCAPED_UNICODE));

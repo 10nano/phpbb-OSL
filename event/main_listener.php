@@ -1932,6 +1932,13 @@ class main_listener implements EventSubscriberInterface
                 }
             }
         }
+        foreach (result_markers::legend($league) as $marker)
+        {
+            $this->template->assign_block_vars('osl_marker_legend', [
+                'COLOR' => $marker['color'],
+                'LABEL' => $this->e($marker['label']),
+            ]);
+        }
         $this->template->assign_vars($standings_vars);
     }
 

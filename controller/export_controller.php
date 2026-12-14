@@ -77,6 +77,7 @@ class export_controller
         }
 
         $labels = [
+            'legend' => $this->language->lang('OSL_MARKER_LEGEND'),
             'rank' => $this->language->lang('OSL_COL_RANK'),
             'group' => $this->language->lang('OSL_COL_GROUP'),
             'nick' => $this->language->lang('OSL_COL_NICK'),

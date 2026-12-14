@@ -60,6 +60,14 @@
         <p>{L_OSL_NO_RESULTS}</p>
         <!-- ENDIF -->
         <!-- END osl_tables -->
+        <!-- IF .osl_marker_legend -->
+        <div class="osl-marker-legend">
+            <strong>{L_OSL_MARKER_LEGEND}:</strong>
+            <!-- BEGIN osl_marker_legend -->
+            <span class="osl-marker-legend-item"><span class="osl-marker-legend-swatch" style="background-color: {osl_marker_legend.COLOR};" aria-hidden="true"></span> – {osl_marker_legend.LABEL}</span>
+            <!-- END osl_marker_legend -->
+        </div>
+        <!-- ENDIF -->
     </div>
 </div>
 <!-- ENDIF -->
