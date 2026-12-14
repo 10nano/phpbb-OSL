@@ -24,6 +24,7 @@ class export_writer
             {
                 if (!empty($field['ten_x_enabled'])) { $hasX = true; break; }
             }
+            $options = $comp['standings_options'] ?? standings_options::DEFAULTS;
             $columns = [
                 ['key' => 'rank', 'title' => $labels['rank'], 'type' => 'number'],
             ];
@@ -33,10 +34,22 @@ class export_writer
             }
             $columns[] = ['key' => 'nick', 'title' => $labels['nick'], 'type' => 'text'];
             $columns[] = ['key' => 'sum', 'title' => $all ? $labels['sum'] : sprintf($labels['best'], $effective, $count), 'type' => 'number'];
-            if ($hasX) { $columns[] = ['key' => 'sum_x', 'title' => $labels['sum_x'], 'type' => 'number']; }
-            if (!$all) { $columns[] = ['key' => 'all', 'title' => $labels['all'], 'type' => 'number']; }
-            $columns[] = ['key' => 'starts', 'title' => $labels['starts'], 'type' => 'number'];
-            $columns[] = ['key' => 'average', 'title' => $labels['average'], 'type' => 'number'];
+            if ($hasX && $options['tenx_best']['show'])
+            {
+                $columns[] = ['key' => 'sum_x', 'title' => $labels['sum_x'], 'type' => 'number'];
+            }
+            if ($options['total_all']['show'])
+            {
+                $columns[] = ['key' => 'all', 'title' => $labels['all'], 'type' => 'number'];
+            }
+            if ($options['starts']['show'])
+            {
+                $columns[] = ['key' => 'starts', 'title' => $labels['starts'], 'type' => 'number'];
+            }
+            if ($options['average']['show'])
+            {
+                $columns[] = ['key' => 'average', 'title' => $labels['average'], 'type' => 'number'];
+            }
             foreach ($rounds as $index => $round)
             {
                 $label = (string) $round['label'];

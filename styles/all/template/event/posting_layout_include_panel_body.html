@@ -296,6 +296,17 @@ var oslShowWarning = (function () {
                             <!-- END osl_competitions.fields -->
                         </div>
                         <div class="osl-decimal-note" id="osl-decimal-note-{osl_competitions.INDEX}"><span class="osl-decimal-marker" aria-hidden="true">*</span> {L_OSL_DECIMAL_NOTE}</div>
+                        <div class="osl-standings-options">
+                            <input type="hidden" name="osl_comp_standings_defined[{osl_competitions.INDEX}]" value="1" />
+                            <strong>{L_OSL_STANDINGS_OPTIONS}</strong>
+                            <!-- BEGIN osl_competitions.standings -->
+                            <div class="osl-standings-option" data-osl-column="{osl_competitions.standings.KEY}"<!-- IF osl_competitions.standings.HIDDEN --> hidden<!-- ENDIF -->>
+                                <span>{osl_competitions.standings.NAME}</span>
+                                <label><input class="osl-standings-show" type="checkbox" name="osl_comp_standings_show[{osl_competitions.INDEX}][{osl_competitions.standings.KEY}]" value="1"<!-- IF osl_competitions.standings.SHOW --> checked="checked"<!-- ENDIF --> /> {L_OSL_STANDINGS_SHOW}</label>
+                                <label><input class="osl-standings-tiebreak" type="checkbox" name="osl_comp_standings_tiebreak[{osl_competitions.INDEX}][{osl_competitions.standings.KEY}]" value="1"<!-- IF osl_competitions.standings.TIEBREAK --> checked="checked"<!-- ENDIF --><!-- IF not osl_competitions.standings.SHOW --> disabled="disabled"<!-- ENDIF --> /> {L_OSL_STANDINGS_TIEBREAK}</label>
+                            </div>
+                            <!-- END osl_competitions.standings -->
+                        </div>
                         <div class="osl-competition-actions">
                             <button type="button" class="button2 osl-add-field"<!-- IF osl_competitions.LOCKED --> disabled="disabled"<!-- ENDIF -->>{L_OSL_ADD_FIELD}</button>
                             <!-- IF osl_competitions.LOCKED --><p class="osl-lock-notice">{L_OSL_COMPETITION_LOCK_NOTICE}</p><!-- ENDIF -->
@@ -338,6 +349,17 @@ var oslShowWarning = (function () {
         </div>
         <div class="osl-comp-fields"></div>
         <div class="osl-decimal-note" id="osl-decimal-note-__C__"><span class="osl-decimal-marker" aria-hidden="true">*</span> {L_OSL_DECIMAL_NOTE}</div>
+        <div class="osl-standings-options">
+            <input type="hidden" name="osl_comp_standings_defined[__C__]" value="1" />
+            <strong>{L_OSL_STANDINGS_OPTIONS}</strong>
+            <!-- BEGIN osl_standings_defaults -->
+            <div class="osl-standings-option" data-osl-column="{osl_standings_defaults.KEY}"<!-- IF osl_standings_defaults.HIDDEN --> hidden<!-- ENDIF -->>
+                <span>{osl_standings_defaults.NAME}</span>
+                <label><input class="osl-standings-show" type="checkbox" name="osl_comp_standings_show[__C__][{osl_standings_defaults.KEY}]" value="1"<!-- IF osl_standings_defaults.SHOW --> checked="checked"<!-- ENDIF --> /> {L_OSL_STANDINGS_SHOW}</label>
+                <label><input class="osl-standings-tiebreak" type="checkbox" name="osl_comp_standings_tiebreak[__C__][{osl_standings_defaults.KEY}]" value="1"<!-- IF osl_standings_defaults.TIEBREAK --> checked="checked"<!-- ENDIF --><!-- IF not osl_standings_defaults.SHOW --> disabled="disabled"<!-- ENDIF --> /> {L_OSL_STANDINGS_TIEBREAK}</label>
+            </div>
+            <!-- END osl_standings_defaults -->
+        </div>
         <div class="osl-competition-actions">
             <button type="button" class="button2 osl-add-field">{L_OSL_ADD_FIELD}</button>
         </div>
@@ -823,6 +845,16 @@ document.addEventListener('DOMContentLoaded', function () {
         range.hidden = !toggle.checked || !Number.isInteger(shots) || shots < 1 || shots > 10000;
         range.textContent = range.hidden ? '' : '(0–' + shots + ')';
     }
+    function refreshStandingsOptions(comp) {
+        var hasTenx = !!comp.querySelector('.osl-tenx-toggle:checked');
+        comp.querySelectorAll('.osl-standings-option').forEach(function (row) {
+            var show = row.querySelector('.osl-standings-show');
+            var tiebreak = row.querySelector('.osl-standings-tiebreak');
+            row.hidden = row.dataset.oslColumn === 'tenx_best' && !hasTenx;
+            tiebreak.disabled = !show.checked;
+            if (tiebreak.disabled) { tiebreak.checked = false; }
+        });
+    }
     // Center the shared footnote under the last series' decimal option.
     function alignDecimalNote(comp) {
         var fields = comp.querySelector('.osl-comp-fields');
@@ -859,6 +891,7 @@ document.addEventListener('DOMContentLoaded', function () {
             button.classList.toggle('osl-button-disabled', !canRemoveField);
             button.setAttribute('aria-disabled', canRemoveField ? 'false' : 'true');
         });
+        refreshStandingsOptions(comp);
         alignDecimalNote(comp);
     }
     function addField(comp) {
@@ -892,6 +925,9 @@ document.addEventListener('DOMContentLoaded', function () {
     container.addEventListener('change', function (event) {
         if (event.target.matches('.osl-decimal-toggle')) {
             refreshDecimalStep(event.target.closest('.osl-field-row'));
+        }
+        if (event.target.matches('.osl-tenx-toggle, .osl-standings-show')) {
+            refreshStandingsOptions(event.target.closest('.osl-competition'));
         }
     });
     container.addEventListener('click', function (event) {
