@@ -145,6 +145,11 @@
 .osl-standings table.osl-results-table .osl-col-group { min-width: 35px; }
 .osl-standings table.osl-results-table .osl-col-nick { min-width: 50px; }
 .osl-standings table.osl-results-table .osl-col-round { min-width: 35px; }
+.osl-standings table.osl-results-table td.osl-col-round a {
+    color: inherit !important;
+    font: inherit !important;
+    text-decoration: underline !important;
+}
 .osl-standings table.osl-results-table .osl-col-summary { min-width: 44px; }
 
 /* Keep the summary columns above the scrolling rounds. */

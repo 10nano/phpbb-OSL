@@ -229,9 +229,12 @@ class league_manager
         {
             $players[$competition_id] = [];
         }
-        $sql = 'SELECT r.*, u.username, u.user_colour
+        $sql = 'SELECT r.*, u.username, u.user_colour, p.post_id AS visible_post_id
             FROM ' . $this->results_table . ' r
             LEFT JOIN ' . USERS_TABLE . ' u ON r.user_id = u.user_id
+            LEFT JOIN ' . POSTS_TABLE . ' p ON p.post_id = r.post_id
+                AND p.topic_id = ' . (int) $league['topic_id'] . '
+                AND p.post_visibility = ' . ITEM_APPROVED . '
             WHERE r.league_id = ' . (int) $league['league_id'] . '
             ORDER BY r.result_id ASC';
         $res = $this->db->sql_query($sql);
@@ -261,6 +264,7 @@ class league_manager
                 'score' => (float) $row['total_score'],
                 'ten_x' => (int) ($row['total_x'] ?? 0),
                 'marker' => $row['result_marker'] ?? '',
+                'post_id' => (int) ($row['visible_post_id'] ?? 0),
             ];
         }
         $this->db->sql_freeresult($res);
@@ -291,11 +295,13 @@ class league_manager
             $round_scores = [];
             $round_tenx = [];
             $round_markers = [];
+            $round_post_ids = [];
             foreach ($rounds as $index => $entry)
             {
                 $round_scores[$index] = $entry['score'];
                 $round_tenx[$index] = $entry['ten_x'];
                 $round_markers[$index] = $entry['marker'];
+                $round_post_ids[$index] = $entry['post_id'];
             }
             // Scores are stored with two decimal places. Normalize sums
             // before ranking so 0.1 + 0.2 ties exactly with 0.3.
@@ -309,6 +315,7 @@ class league_manager
                 'round_scores' => $round_scores,
                 'round_tenx' => $round_tenx,
                 'round_markers' => $round_markers,
+                'round_post_ids' => $round_post_ids,
                 'total_best' => $total_best,
                 'tenx_best' => array_sum(array_column($best, 'ten_x')),
                 'total_all' => $total_all,

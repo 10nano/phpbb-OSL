@@ -64,5 +64,7 @@ services:
             - '@tennano.osl.creator_permissions'
             - '@controller.helper'
             - '%tennano.osl.tables.corrections%'
+            - '%core.root_path%'
+            - '%core.php_ext%'
         tags:
             - { name: event.listener }

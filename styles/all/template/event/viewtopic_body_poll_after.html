@@ -49,8 +49,12 @@
                         <td class="osl-col-summary">{osl_tables.standings.AVERAGE}</td>
                         <td class="osl-col-starts">{osl_tables.standings.STARTS}</td>
                         <!-- BEGIN osl_tables.standings.scores -->
-                        <td class="osl-col-round"<!-- IF osl_tables.standings.scores.MARKER_STYLE --> style="{osl_tables.standings.scores.MARKER_STYLE}" title="{osl_tables.standings.scores.MARKER_LABEL}"<!-- ENDIF -->>{osl_tables.standings.scores.VALUE}</td>
-                        <!-- IF osl_tables.HAS_TENX --><td class="osl-col-round osl-col-tenx"<!-- IF osl_tables.standings.scores.MARKER_STYLE --> style="{osl_tables.standings.scores.MARKER_STYLE}" title="{osl_tables.standings.scores.MARKER_LABEL}"<!-- ENDIF -->>{osl_tables.standings.scores.TENX}</td><!-- ENDIF -->
+                        <td class="osl-col-round"<!-- IF osl_tables.standings.scores.MARKER_STYLE --> style="{osl_tables.standings.scores.MARKER_STYLE}" title="{osl_tables.standings.scores.MARKER_LABEL}"<!-- ENDIF -->>
+                            <!-- IF osl_tables.standings.scores.U_POST --><a href="{osl_tables.standings.scores.U_POST}">{osl_tables.standings.scores.VALUE}</a><!-- ELSE -->{osl_tables.standings.scores.VALUE}<!-- ENDIF -->
+                        </td>
+                        <!-- IF osl_tables.HAS_TENX --><td class="osl-col-round osl-col-tenx"<!-- IF osl_tables.standings.scores.MARKER_STYLE --> style="{osl_tables.standings.scores.MARKER_STYLE}" title="{osl_tables.standings.scores.MARKER_LABEL}"<!-- ENDIF -->>
+                            <!-- IF osl_tables.standings.scores.U_POST --><a href="{osl_tables.standings.scores.U_POST}">{osl_tables.standings.scores.TENX}</a><!-- ELSE -->{osl_tables.standings.scores.TENX}<!-- ENDIF -->
+                        </td><!-- ENDIF -->
                         <!-- END osl_tables.standings.scores -->
                     </tr>
                     <!-- END osl_tables.standings -->
