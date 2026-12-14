@@ -20,10 +20,10 @@
                         <!-- IF S_OSL_HAS_GROUPS --><th class="osl-col-group"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_GROUP}</th><!-- ENDIF -->
                         <th class="osl-col-nick"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_NICK}</th>
                         <th class="osl-col-summary"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{OSL_BEST_TOTAL_LABEL}</th>
-                        <!-- IF osl_tables.SHOW_SUM_X --><th class="osl-col-summary osl-col-tenx" title="{L_OSL_TENX_BEST_HELP}" rowspan="2">{L_OSL_COL_TENX_SUM}</th><!-- ENDIF -->
-                        <!-- IF osl_tables.SHOW_TOTAL_ALL --><th class="osl-col-summary"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_TOTAL_ALL}</th><!-- ENDIF -->
-                        <!-- IF osl_tables.SHOW_STARTS --><th class="osl-col-starts"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_STARTS}</th><!-- ENDIF -->
-                        <!-- IF osl_tables.SHOW_AVERAGE --><th class="osl-col-summary"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_AVG}</th><!-- ENDIF -->
+                        <!-- IF osl_tables.SHOW_SUM_X --><th class="osl-col-summary osl-col-tenx" title="{L_OSL_TENX_BEST_HELP}" rowspan="2">{L_OSL_COL_TENX_SUM}<!-- IF osl_tables.TIEBREAK_SUM_X --><sup class="osl-tiebreak-marker">=</sup><!-- ENDIF --></th><!-- ENDIF -->
+                        <!-- IF osl_tables.SHOW_TOTAL_ALL --><th class="osl-col-summary"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_TOTAL_ALL}<!-- IF osl_tables.TIEBREAK_TOTAL_ALL --><sup class="osl-tiebreak-marker">=</sup><!-- ENDIF --></th><!-- ENDIF -->
+                        <!-- IF osl_tables.SHOW_STARTS --><th class="osl-col-starts"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_STARTS}<!-- IF osl_tables.TIEBREAK_STARTS --><sup class="osl-tiebreak-marker">=</sup><!-- ENDIF --></th><!-- ENDIF -->
+                        <!-- IF osl_tables.SHOW_AVERAGE --><th class="osl-col-summary"<!-- IF osl_tables.HAS_TENX --> rowspan="2"<!-- ENDIF -->>{L_OSL_COL_AVG}<!-- IF osl_tables.TIEBREAK_AVERAGE --><sup class="osl-tiebreak-marker">=</sup><!-- ENDIF --></th><!-- ENDIF -->
                         <!-- BEGIN osl_tables.rounds -->
                         <th class="osl-col-round" title="{osl_tables.rounds.FULL_DATE}"<!-- IF osl_tables.HAS_TENX --> colspan="2"<!-- ENDIF -->>{osl_tables.rounds.LABEL}</th>
                         <!-- END osl_tables.rounds -->

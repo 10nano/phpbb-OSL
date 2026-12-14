@@ -36,19 +36,31 @@ class export_writer
             $columns[] = ['key' => 'sum', 'title' => $all ? $labels['sum'] : sprintf($labels['best'], $effective, $count), 'type' => 'number'];
             if ($hasX && $options['tenx_best']['show'])
             {
-                $columns[] = ['key' => 'sum_x', 'title' => $labels['sum_x'], 'type' => 'number'];
+                $columns[] = [
+                    'key' => 'sum_x', 'title' => $labels['sum_x'], 'type' => 'number',
+                    'tiebreak' => $options['tenx_best']['tiebreak'],
+                ];
             }
             if ($options['total_all']['show'])
             {
-                $columns[] = ['key' => 'all', 'title' => $labels['all'], 'type' => 'number'];
+                $columns[] = [
+                    'key' => 'all', 'title' => $labels['all'], 'type' => 'number',
+                    'tiebreak' => $options['total_all']['tiebreak'],
+                ];
             }
             if ($options['starts']['show'])
             {
-                $columns[] = ['key' => 'starts', 'title' => $labels['starts'], 'type' => 'number'];
+                $columns[] = [
+                    'key' => 'starts', 'title' => $labels['starts'], 'type' => 'number',
+                    'tiebreak' => $options['starts']['tiebreak'],
+                ];
             }
             if ($options['average']['show'])
             {
-                $columns[] = ['key' => 'average', 'title' => $labels['average'], 'type' => 'number'];
+                $columns[] = [
+                    'key' => 'average', 'title' => $labels['average'], 'type' => 'number',
+                    'tiebreak' => $options['average']['tiebreak'],
+                ];
             }
             foreach ($rounds as $index => $round)
             {
