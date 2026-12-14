@@ -1334,19 +1334,20 @@ class main_listener implements EventSubscriberInterface
                     $value = trim((string) ($scores[$id][$index] ?? ''));
                     $decimal_enabled = !empty($field['decimal_enabled']);
                     $normalized = str_replace(',', '.', $value);
+                    $score = (float) $normalized;
                     $valid_format = preg_match($decimal_enabled
                         ? '/^-?[0-9]+(?:\\.[0-9])?$/D'
                         : '/^-?[0-9]+$/D', $normalized) === 1;
-                    if (!$valid_format || !is_numeric($normalized)
-                        || !$this->valid_score_precision((float) $normalized, $decimal_enabled))
+                    $valid_score = $valid_format && $this->valid_score_precision($score, $decimal_enabled);
+                    if (!$valid_score)
                     {
                         $errors[] = $this->e($comp['title']) . ': ' . $this->language->lang(
                             $decimal_enabled ? 'OSL_ERR_SCORE_PRECISION_DECIMAL' : 'OSL_ERR_SCORE_PRECISION_INTEGER',
                             $this->e($field['name'])
                         );
                     }
-                    elseif ((float) $normalized < (float) $field['min'] - 0.000001
-                        || (float) $normalized > (float) $field['max'] + 0.000001)
+                    elseif ($score < (float) $field['min'] - 0.000001
+                        || $score > (float) $field['max'] + 0.000001)
                     {
                         $errors[] = $this->e($comp['title']) . ': ' . $this->language->lang('OSL_ERR_SCORE_RANGE', $this->e($field['name']), $field['min'], $field['max']);
                     }
@@ -1358,6 +1359,10 @@ class main_listener implements EventSubscriberInterface
                             $x_value = '0';
                         }
                         $max_x = $this->tenx_shot_limit($field);
+                        if ($valid_score)
+                        {
+                            $max_x = (int) max(0, min($max_x, floor($score / 10)));
+                        }
                         if (!ctype_digit($x_value) || (int) $x_value > $max_x)
                         {
                             $errors[] = $this->e($comp['title']) . ': ' . $this->language->lang('OSL_ERR_TENX_RANGE', $this->e($field['name']), $max_x);
